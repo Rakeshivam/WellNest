@@ -1,7 +1,7 @@
 /**
  * Calm, WCAG 2.1 AA high-contrast healthcare palette shared between web and mobile.
- * Verification statuses use explicit semantic wording + distinct palettes instead of
- * ambiguous green checkmarks.
+ * Aligned directly with the Wellnest Figma design system across landing, auth,
+ * and patient portal surfaces.
  */
 export const wellnestColors = {
   brand: {
@@ -9,36 +9,46 @@ export const wellnestColors = {
     primaryHover: '#0B3A47',
     primaryMuted: '#CCFBF1',
     accent: '#0F766E',
+    mintSoft: '#EFF7F5',
+    mintCard: '#EAF7F3',
+    mintGlow: '#A8F0D6',
   },
   surface: {
     canvas: '#F8FAFC',
     card: '#FFFFFF',
     subtle: '#F1F5F9',
+    mutedAlt: '#F3F7F7',
+    receipt: '#EFF3F6',
     dark: '#0F172A',
   },
   text: {
     primary: '#0F172A',
-    secondary: '#334155',
-    muted: '#64748B',
+    clinical: '#18343D',
+    secondary: '#475569',
+    slate: '#526570',
+    muted: '#526471',
     inverse: '#FFFFFF',
   },
   border: {
-    default: '#CBD5E1',
-    subtle: '#E2E8F0',
-    focus: '#0284C7',
+    default: '#DCE5E9',
+    subtle: '#DDE5EB',
+    input: '#A2B3C0',
+    outlineButton: '#71868F',
+    mint: '#D0E2DE',
+    focus: '#0F766E',
   },
   emergency: {
-    background: '#FEF2F2',
-    border: '#DC2626',
-    text: '#991B1B',
-    solid: '#B91C1C',
+    background: '#FFF5F6',
+    border: '#E6ACB6',
+    text: '#9F2940',
+    solid: '#9F2940',
   },
   verification: {
     CLINICIAN_CONFIRMED: {
-      bg: '#F0FDFA',
+      bg: '#EDF7F5',
       border: '#0F766E',
-      text: '#115E59',
-      label: 'Confirmed by care team',
+      text: '#0F766E',
+      label: 'Confirmed by Care Team',
     },
     STAFF_REVIEWED: {
       bg: '#EFF6FF',
@@ -47,30 +57,35 @@ export const wellnestColors = {
       label: 'Reviewed by staff — awaiting clinician sign-off',
     },
     IMPORTED_UNVERIFIED: {
-      bg: '#FFFBEB',
-      border: '#D97706',
-      text: '#92400E',
-      label: 'Imported — needs clinical review',
+      bg: '#FFF6E6',
+      border: '#E8C78B',
+      text: '#885217',
+      label: 'Imported - Needs Review',
     },
     DISCREPANCY_FLAGGED: {
-      bg: '#FEF2F2',
-      border: '#DC2626',
-      text: '#991B1B',
+      bg: '#FFF5F6',
+      border: '#E6ACB6',
+      text: '#9F2940',
       label: 'Discrepancy flagged — do not self-adjust',
     },
     PATIENT_ACKNOWLEDGED: {
-      bg: '#F1F5F9',
-      border: '#475569',
-      text: '#1E293B',
-      label: 'You acknowledged receipt',
+      bg: '#EFF3F6',
+      border: '#DCE5E9',
+      text: '#526570',
+      label: 'You Acknowledged Receipt',
     },
     SELF_ENTERED: {
       bg: '#EEF2FF',
       border: '#4338CA',
       text: '#3730A3',
-      label: 'Self-entered • Personal tracker',
+      label: 'Self-Entered • Personal Tracker',
     },
   },
+} as const;
+
+export const wellnestTypography = {
+  headingFont: 'Plus Jakarta Sans',
+  bodyFont: 'Inter',
 } as const;
 
 export const wellnestAccessibility = {

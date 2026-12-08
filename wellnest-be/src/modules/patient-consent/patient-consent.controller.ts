@@ -10,7 +10,7 @@ import {
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { CurrentActor } from '../../common/decorators/current-actor.decorator';
-import { RequirePolicy } from '../../common/decorators/policy.decorator';
+import { Public, RequirePolicy } from '../../common/decorators/policy.decorator';
 import { RequestId } from '../../common/decorators/request-id.decorator';
 import type { AuthenticatedActor } from '../../common/guards/policy.guard';
 import { IdempotencyInterceptor } from '../../common/interceptors/idempotency.interceptor';
@@ -27,6 +27,25 @@ import { PatientConsentService } from './patient-consent.service';
 @Controller()
 export class PatientConsentController {
   constructor(private readonly consentService: PatientConsentService) {}
+
+  @Public()
+  @Get('invitations/preview/:code')
+  @ApiOperation({ summary: 'Preview facility and pathway context for a clinic invite code (zero PHI)' })
+  @ApiOkResponse({
+    schema: {
+      type: 'object',
+      required: ['facilityName', 'pathway', 'valid', 'expiresAt'],
+      properties: {
+        facilityName: { type: 'string' },
+        pathway: { type: 'string' },
+        valid: { type: 'boolean' },
+        expiresAt: { type: 'string' },
+      },
+    },
+  })
+  previewInvite(@Param('code') code: string) {
+    return this.consentService.previewClinicInvite(code);
+  }
 
   @RequirePolicy({ allowedActorKinds: ['PERSONAL_USER', 'PATIENT'] })
   @UseInterceptors(IdempotencyInterceptor)

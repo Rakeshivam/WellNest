@@ -1,6 +1,12 @@
-import { pgTable, uuid, text, timestamp, boolean } from 'drizzle-orm/pg-core';
-import { facilities } from './facilities.schema';
+import { pgTable, uuid, text, timestamp, boolean, jsonb } from 'drizzle-orm/pg-core';
+import { careTeams, facilities, staffUsers } from './facilities.schema';
 import { careEpisodes, carePlanVersions } from './episodes.schema';
+
+export interface QuestionInternalNote {
+  readonly actorName: string;
+  readonly note: string;
+  readonly createdAt: string;
+}
 
 export const tasks = pgTable('tasks', {
   id: uuid('id').defaultRandom().primaryKey(),
@@ -36,7 +42,13 @@ export const questions = pgTable('questions', {
   messageText: text('message_text').notNull(),
   emergencyNoticeAcknowledged: boolean('emergency_notice_acknowledged').default(false).notNull(),
   queueId: text('queue_id').notNull(),
+  priority: text('priority').default('NORMAL').notNull(),
+  assignedTeamId: uuid('assigned_team_id').references(() => careTeams.id),
+  assignedStaffId: uuid('assigned_staff_id').references(() => staffUsers.id),
+  internalNotes: jsonb('internal_notes').$type<QuestionInternalNote[]>().default([]).notNull(),
   status: text('status').default('OPEN').notNull(),
+  responseText: text('response_text'),
+  respondedBy: uuid('responded_by'),
   responseDueAt: timestamp('response_due_at', { withTimezone: true }).notNull(),
   respondedAt: timestamp('responded_at', { withTimezone: true }),
   createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),

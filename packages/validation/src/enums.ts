@@ -119,3 +119,19 @@ export type MealTiming = (typeof MEAL_TIMINGS)[number];
 export const ROUTINE_LOG_STATUSES = ['TAKEN', 'COMPLETED', 'SNOOZED', 'SKIPPED'] as const;
 export type RoutineLogStatus = (typeof ROUTINE_LOG_STATUSES)[number];
 
+export const INVITE_VERIFICATION_METHODS = ['DOB', 'ENCOUNTER_LAST4'] as const;
+export type InviteVerificationMethod = (typeof INVITE_VERIFICATION_METHODS)[number];
+
+export const FOLLOW_UP_BOOKING_STATUSES = ['CONFIRMED', 'PENDING', 'RESCHEDULE_REQUESTED'] as const;
+export type FollowUpBookingStatus = (typeof FOLLOW_UP_BOOKING_STATUSES)[number];
+
+export const QUESTION_PRIORITIES = ['NORMAL', 'HIGH'] as const;
+export type QuestionPriority = (typeof QUESTION_PRIORITIES)[number];
+
+export const BREAK_GLASS_REASON_CODES = [
+  'EMERGENCY_CARE',
+  'COVERAGE_HANDOFF',
+  'SAFETY_AUDIT',
+] as const;
+export type BreakGlassReasonCode = (typeof BREAK_GLASS_REASON_CODES)[number];
+

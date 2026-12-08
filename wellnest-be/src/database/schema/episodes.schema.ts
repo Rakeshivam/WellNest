@@ -13,6 +13,7 @@ export const careEpisodes = pgTable('care_episodes', {
   encounterRef: text('encounter_ref').notNull(),
   pathway: text('pathway').notNull(),
   responsibleTeamId: uuid('responsible_team_id').references(() => careTeams.id),
+  assignedStaffId: uuid('assigned_staff_id').references(() => staffUsers.id),
   status: text('status').default('ACTIVE_INPATIENT').notNull(),
   startedAt: timestamp('started_at', { withTimezone: true }).defaultNow().notNull(),
   closedAt: timestamp('closed_at', { withTimezone: true }),

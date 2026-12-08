@@ -7,6 +7,9 @@ BEGIN
     IF OLD.published_at IS NOT NULL THEN
       RAISE EXCEPTION 'Clinical safety invariant violated: published care_plan_versions row (%) is immutable.', OLD.id;
     END IF;
+    IF TG_OP = 'DELETE' THEN
+      RETURN OLD;
+    END IF;
     RETURN NEW;
   END IF;
 
@@ -17,6 +20,9 @@ BEGIN
     RAISE EXCEPTION 'Clinical safety invariant violated: child clinical record in % belongs to published snapshot (%).', TG_TABLE_NAME, OLD.plan_version_id;
   END IF;
 
+  IF TG_OP = 'DELETE' THEN
+    RETURN OLD;
+  END IF;
   RETURN NEW;
 END;
 $$ LANGUAGE plpgsql;

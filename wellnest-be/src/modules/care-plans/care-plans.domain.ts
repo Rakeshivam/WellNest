@@ -11,6 +11,12 @@ export interface PlanVersionDiff {
   readonly warningSignsChanged: boolean;
 }
 
+export interface DetailedPlanVersionDiff extends PlanVersionDiff {
+  readonly summaryText: string;
+  readonly addedInstructions: readonly { category: string; approvedText: string }[];
+  readonly removedInstructions: readonly { category: string; approvedText: string }[];
+}
+
 export function computePlanVersionDiff(
   prev: PlanSectionSnapshot | null,
   next: PlanSectionSnapshot,
@@ -45,5 +51,48 @@ export function computePlanVersionDiff(
     instructionsAdded,
     instructionsRemoved,
     warningSignsChanged: prevWarnings !== nextWarnings,
+  };
+}
+
+export function computeDetailedPlanDiff(
+  prev: PlanSectionSnapshot | null,
+  next: PlanSectionSnapshot,
+): DetailedPlanVersionDiff {
+  const counts = computePlanVersionDiff(prev, next);
+  if (!prev) {
+    return {
+      ...counts,
+      summaryText: 'Initial discharge plan published by your care team.',
+      addedInstructions: next.instructions,
+      removedInstructions: [],
+    };
+  }
+
+  const prevKeys = new Set(prev.instructions.map((i) => `${i.category}::${i.approvedText}`));
+  const nextKeys = new Set(next.instructions.map((i) => `${i.category}::${i.approvedText}`));
+
+  const addedInstructions = next.instructions.filter(
+    (i) => !prevKeys.has(`${i.category}::${i.approvedText}`),
+  );
+  const removedInstructions = prev.instructions.filter(
+    (i) => !nextKeys.has(`${i.category}::${i.approvedText}`),
+  );
+
+  const parts: string[] = [];
+  if (counts.reasonChanged) parts.push('Recovery summary updated');
+  if (addedInstructions.length > 0) {
+    const categories = Array.from(new Set(addedInstructions.map((i) => i.category))).join(', ');
+    parts.push(`${addedInstructions.length} instruction update(s) in ${categories}`);
+  }
+  if (removedInstructions.length > 0) {
+    parts.push(`${removedInstructions.length} superseded instruction(s) replaced`);
+  }
+  if (counts.warningSignsChanged) parts.push('Red-flag warning signs revised');
+
+  return {
+    ...counts,
+    summaryText: parts.length > 0 ? `${parts.join('. ')}.` : 'Care team republished plan confirmation.',
+    addedInstructions,
+    removedInstructions,
   };
 }

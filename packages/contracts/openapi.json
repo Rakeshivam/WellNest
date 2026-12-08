@@ -106,6 +106,395 @@
         ]
       }
     },
+    "/v1/admin/governance": {
+      "get": {
+        "operationId": "AuditLedgerController_getGovernance_v1",
+        "parameters": [
+          {
+            "name": "eventType",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "timeframe",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "enum": [
+                "today",
+                "7d",
+                "all"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "totalEvents",
+                    "chainVerifiedPercent",
+                    "latestCheckpointAt",
+                    "activeBreakGlassCount",
+                    "pendingReviewCount",
+                    "breakGlassSessions",
+                    "events"
+                  ],
+                  "properties": {
+                    "totalEvents": {
+                      "type": "number"
+                    },
+                    "chainVerifiedPercent": {
+                      "type": "number"
+                    },
+                    "latestCheckpointAt": {
+                      "type": "string"
+                    },
+                    "activeBreakGlassCount": {
+                      "type": "number"
+                    },
+                    "pendingReviewCount": {
+                      "type": "number"
+                    },
+                    "breakGlassSessions": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "id",
+                          "clinicianName",
+                          "clinicianRole",
+                          "episodeId",
+                          "encounterRef",
+                          "patientRef",
+                          "reasonCode",
+                          "justification",
+                          "expiresAt",
+                          "createdAt",
+                          "isActive",
+                          "needsReview"
+                        ],
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "clinicianName": {
+                            "type": "string"
+                          },
+                          "clinicianRole": {
+                            "type": "string"
+                          },
+                          "episodeId": {
+                            "type": "string"
+                          },
+                          "encounterRef": {
+                            "type": "string"
+                          },
+                          "patientRef": {
+                            "type": "string"
+                          },
+                          "reasonCode": {
+                            "type": "string"
+                          },
+                          "justification": {
+                            "type": "string"
+                          },
+                          "expiresAt": {
+                            "type": "string"
+                          },
+                          "reviewedByName": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "reviewedAt": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "createdAt": {
+                            "type": "string"
+                          },
+                          "isActive": {
+                            "type": "boolean"
+                          },
+                          "needsReview": {
+                            "type": "boolean"
+                          }
+                        }
+                      }
+                    },
+                    "events": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "id",
+                          "actorId",
+                          "actorName",
+                          "actorRole",
+                          "resourceType",
+                          "resourceId",
+                          "action",
+                          "requestId",
+                          "prevHash",
+                          "eventHash",
+                          "chainValid",
+                          "occurredAt"
+                        ],
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "actorId": {
+                            "type": "string"
+                          },
+                          "actorName": {
+                            "type": "string"
+                          },
+                          "actorRole": {
+                            "type": "string"
+                          },
+                          "resourceType": {
+                            "type": "string"
+                          },
+                          "resourceId": {
+                            "type": "string"
+                          },
+                          "action": {
+                            "type": "string"
+                          },
+                          "requestId": {
+                            "type": "string"
+                          },
+                          "subjectEncounterRef": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "subjectPatientRef": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "metadata": {
+                            "type": "object",
+                            "additionalProperties": true
+                          },
+                          "prevHash": {
+                            "type": "string"
+                          },
+                          "eventHash": {
+                            "type": "string"
+                          },
+                          "chainValid": {
+                            "type": "boolean"
+                          },
+                          "occurredAt": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Get immutable facility audit ledger, hash chain integrity, and break-glass sessions",
+        "tags": [
+          "Governance & Audit Ledger"
+        ]
+      }
+    },
+    "/v1/admin/break-glass": {
+      "post": {
+        "operationId": "AuditLedgerController_grantBreakGlass_v1",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BreakGlassCreateDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "id",
+                    "episodeId",
+                    "reasonCode",
+                    "expiresAt"
+                  ],
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "episodeId": {
+                      "type": "string"
+                    },
+                    "reasonCode": {
+                      "type": "string"
+                    },
+                    "expiresAt": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Grant a time-bounded break-glass emergency clinical read session",
+        "tags": [
+          "Governance & Audit Ledger"
+        ]
+      }
+    },
+    "/v1/admin/break-glass/{id}/review": {
+      "post": {
+        "operationId": "AuditLedgerController_reviewBreakGlass_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BreakGlassReviewDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "id",
+                    "reviewedAt",
+                    "reviewedBy"
+                  ],
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "reviewedAt": {
+                      "type": "string"
+                    },
+                    "reviewedBy": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Record compliance review sign-off for a break-glass emergency session",
+        "tags": [
+          "Governance & Audit Ledger"
+        ]
+      }
+    },
+    "/v1/admin/audit-ledger/export": {
+      "post": {
+        "operationId": "AuditLedgerController_exportLedger_v1",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "exportedAt",
+                    "facilityId",
+                    "totalEvents",
+                    "verifiedPercent",
+                    "exportDigest",
+                    "events"
+                  ],
+                  "properties": {
+                    "exportedAt": {
+                      "type": "string"
+                    },
+                    "facilityId": {
+                      "type": "string"
+                    },
+                    "totalEvents": {
+                      "type": "number"
+                    },
+                    "verifiedPercent": {
+                      "type": "number"
+                    },
+                    "exportDigest": {
+                      "type": "string"
+                    },
+                    "events": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "additionalProperties": true
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Generate a cryptographically signed audit ledger export bundle",
+        "tags": [
+          "Governance & Audit Ledger"
+        ]
+      }
+    },
     "/v1/auth/otp/request": {
       "post": {
         "operationId": "IdentityAuthController_requestOtp_v1",
@@ -530,6 +919,58 @@
         ]
       }
     },
+    "/v1/pilot-requests": {
+      "post": {
+        "operationId": "FacilityTenancyController_submitPilotRequest_v1",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HospitalPilotRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "submitted",
+                    "requestId",
+                    "hospitalName",
+                    "pathway"
+                  ],
+                  "properties": {
+                    "submitted": {
+                      "type": "boolean"
+                    },
+                    "requestId": {
+                      "type": "string"
+                    },
+                    "hospitalName": {
+                      "type": "string"
+                    },
+                    "pathway": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "summary": "Submit a hospital discharge pilot inquiry",
+        "tags": [
+          "Facilities & Staff"
+        ]
+      }
+    },
     "/v1/clinician/invitations": {
       "post": {
         "operationId": "FacilityTenancyController_issueInvite_v1",
@@ -580,6 +1021,62 @@
         "summary": "Issue a patient clinic invite code for an episode",
         "tags": [
           "Facilities & Staff"
+        ]
+      }
+    },
+    "/v1/invitations/preview/{code}": {
+      "get": {
+        "operationId": "PatientConsentController_previewInvite_v1",
+        "parameters": [
+          {
+            "name": "code",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "facilityName",
+                    "pathway",
+                    "valid",
+                    "expiresAt"
+                  ],
+                  "properties": {
+                    "facilityName": {
+                      "type": "string"
+                    },
+                    "pathway": {
+                      "type": "string"
+                    },
+                    "valid": {
+                      "type": "boolean"
+                    },
+                    "expiresAt": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Preview facility and pathway context for a clinic invite code (zero PHI)",
+        "tags": [
+          "Patient, Consent & Caregivers"
         ]
       }
     },
@@ -1479,6 +1976,2951 @@
           "Personal Routine & Medicine Reminders"
         ]
       }
+    },
+    "/v1/me/shared-episodes": {
+      "get": {
+        "operationId": "CareEpisodesController_listSharedEpisodes_v1",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "sharedEpisodes"
+                  ],
+                  "properties": {
+                    "sharedEpisodes": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "episodeId",
+                          "facilityName",
+                          "pathway",
+                          "status",
+                          "grantedScopes",
+                          "emergencyPhone"
+                        ],
+                        "properties": {
+                          "episodeId": {
+                            "type": "string"
+                          },
+                          "facilityName": {
+                            "type": "string"
+                          },
+                          "pathway": {
+                            "type": "string"
+                          },
+                          "status": {
+                            "type": "string"
+                          },
+                          "grantedScopes": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            }
+                          },
+                          "expiresAt": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "emergencyPhone": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "List episodes shared with the user as an active caregiver",
+        "tags": [
+          "Care Episodes"
+        ]
+      }
+    },
+    "/v1/episodes/{id}": {
+      "get": {
+        "operationId": "CareEpisodesController_getEpisodeOverview_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "episodeId",
+                    "facilityId",
+                    "facilityName",
+                    "emergencyPhone",
+                    "afterHoursRoute",
+                    "encounterRef",
+                    "pathway",
+                    "status",
+                    "startedAt",
+                    "accessMode",
+                    "careTeamName",
+                    "leadClinicianName"
+                  ],
+                  "properties": {
+                    "episodeId": {
+                      "type": "string"
+                    },
+                    "facilityId": {
+                      "type": "string"
+                    },
+                    "facilityName": {
+                      "type": "string"
+                    },
+                    "emergencyPhone": {
+                      "type": "string"
+                    },
+                    "afterHoursRoute": {
+                      "type": "string"
+                    },
+                    "encounterRef": {
+                      "type": "string"
+                    },
+                    "pathway": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "string"
+                    },
+                    "startedAt": {
+                      "type": "string"
+                    },
+                    "closedAt": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "accessMode": {
+                      "type": "string"
+                    },
+                    "careTeamName": {
+                      "type": "string"
+                    },
+                    "leadClinicianName": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Get care episode details and treating facility contacts",
+        "tags": [
+          "Care Episodes"
+        ]
+      }
+    },
+    "/v1/clinician/directory": {
+      "get": {
+        "operationId": "CareEpisodesController_getFacilityDirectory_v1",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "facility",
+                    "careTeams",
+                    "staffMembers"
+                  ],
+                  "properties": {
+                    "facility": {
+                      "type": "object",
+                      "required": [
+                        "id",
+                        "name",
+                        "slug",
+                        "emergencyPhone",
+                        "afterHoursRoute"
+                      ],
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        },
+                        "name": {
+                          "type": "string"
+                        },
+                        "slug": {
+                          "type": "string"
+                        },
+                        "emergencyPhone": {
+                          "type": "string"
+                        },
+                        "afterHoursRoute": {
+                          "type": "string"
+                        }
+                      }
+                    },
+                    "careTeams": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "id",
+                          "name",
+                          "pathway"
+                        ],
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "pathway": {
+                            "type": "string"
+                          },
+                          "escalationEmail": {
+                            "type": "string",
+                            "nullable": true
+                          }
+                        }
+                      }
+                    },
+                    "staffMembers": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "id",
+                          "displayName",
+                          "role",
+                          "status"
+                        ],
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "displayName": {
+                            "type": "string"
+                          },
+                          "role": {
+                            "type": "string"
+                          },
+                          "email": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "status": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Get facility info, care teams, and active clinical staff directory",
+        "tags": [
+          "Care Episodes"
+        ]
+      }
+    },
+    "/v1/clinician/episodes": {
+      "get": {
+        "operationId": "CareEpisodesController_listFacilityEpisodes_v1",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "episodes"
+                  ],
+                  "properties": {
+                    "episodes": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "episodeId",
+                          "externalPatientRef",
+                          "identityVerificationState",
+                          "encounterRef",
+                          "pathway",
+                          "status",
+                          "patientLinked",
+                          "startedAt",
+                          "latestDraftPendingPublish",
+                          "openDiscrepancies",
+                          "openQuestionsCount"
+                        ],
+                        "properties": {
+                          "episodeId": {
+                            "type": "string"
+                          },
+                          "externalPatientRef": {
+                            "type": "string"
+                          },
+                          "identityVerificationState": {
+                            "type": "string"
+                          },
+                          "encounterRef": {
+                            "type": "string"
+                          },
+                          "pathway": {
+                            "type": "string"
+                          },
+                          "status": {
+                            "type": "string"
+                          },
+                          "careTeamName": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "assignedStaffId": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "assignedStaffName": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "patientLinked": {
+                            "type": "boolean"
+                          },
+                          "startedAt": {
+                            "type": "string"
+                          },
+                          "latestVersionId": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "latestVersionNumber": {
+                            "type": "number",
+                            "nullable": true
+                          },
+                          "latestVerificationState": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "latestDraftPendingPublish": {
+                            "type": "boolean"
+                          },
+                          "publishedVersionNumber": {
+                            "type": "number",
+                            "nullable": true
+                          },
+                          "publishedAt": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "acknowledgementStatus": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "acknowledgedAt": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "openDiscrepancies": {
+                            "type": "number"
+                          },
+                          "openQuestionsCount": {
+                            "type": "number"
+                          },
+                          "earliestQuestionDueAt": {
+                            "type": "string",
+                            "nullable": true
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "List facility care episodes for clinician queue",
+        "tags": [
+          "Care Episodes"
+        ]
+      },
+      "post": {
+        "operationId": "CareEpisodesController_createEpisode_v1",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ClinicianEpisodeCreateDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "episodeId",
+                    "patientLinkId",
+                    "encounterRef",
+                    "pathway",
+                    "status"
+                  ],
+                  "properties": {
+                    "episodeId": {
+                      "type": "string"
+                    },
+                    "patientLinkId": {
+                      "type": "string"
+                    },
+                    "encounterRef": {
+                      "type": "string"
+                    },
+                    "pathway": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "string"
+                    },
+                    "inviteCode": {
+                      "type": "string",
+                      "nullable": true
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Create a new hospital care episode and optionally issue patient invite",
+        "tags": [
+          "Care Episodes"
+        ]
+      }
+    },
+    "/v1/clinician/patients/search": {
+      "post": {
+        "operationId": "CareEpisodesController_searchPatients_v1",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PatientSearchDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "results"
+                  ],
+                  "properties": {
+                    "results": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "episodeId",
+                          "externalPatientRef",
+                          "encounterRef",
+                          "pathway",
+                          "status",
+                          "startedAt"
+                        ],
+                        "properties": {
+                          "episodeId": {
+                            "type": "string"
+                          },
+                          "externalPatientRef": {
+                            "type": "string"
+                          },
+                          "encounterRef": {
+                            "type": "string"
+                          },
+                          "pathway": {
+                            "type": "string"
+                          },
+                          "status": {
+                            "type": "string"
+                          },
+                          "startedAt": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Search linked facility episodes without placing PHI in URLs",
+        "tags": [
+          "Care Episodes"
+        ]
+      }
+    },
+    "/v1/clinician/episodes/{id}/verify-identity": {
+      "post": {
+        "operationId": "CareEpisodesController_confirmIdentityGate_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IdentityGateConfirmDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "episodeId",
+                    "verificationState",
+                    "verifiedAt"
+                  ],
+                  "properties": {
+                    "episodeId": {
+                      "type": "string"
+                    },
+                    "verificationState": {
+                      "type": "string"
+                    },
+                    "verifiedAt": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Confirm two patient identifiers against hospital source record before opening plan",
+        "tags": [
+          "Care Episodes"
+        ]
+      }
+    },
+    "/v1/clinician/episodes/{id}/close": {
+      "post": {
+        "operationId": "CareEpisodesController_closeEpisode_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "episodeId",
+                    "status",
+                    "closedAt"
+                  ],
+                  "properties": {
+                    "episodeId": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "string"
+                    },
+                    "closedAt": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Close a care episode and revoke caregiver episode access",
+        "tags": [
+          "Care Episodes"
+        ]
+      }
+    },
+    "/v1/episodes/{id}/care-plan": {
+      "get": {
+        "operationId": "CarePlansController_getEpisodeCarePlan_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "hasPublishedPlan",
+                    "episode",
+                    "instructions",
+                    "warningSigns",
+                    "followUps"
+                  ],
+                  "properties": {
+                    "hasPublishedPlan": {
+                      "type": "boolean"
+                    },
+                    "episode": {
+                      "type": "object",
+                      "required": [
+                        "episodeId",
+                        "pathway",
+                        "status",
+                        "startedAt",
+                        "facilityName",
+                        "emergencyPhone",
+                        "afterHoursRoute",
+                        "accessMode"
+                      ],
+                      "properties": {
+                        "episodeId": {
+                          "type": "string"
+                        },
+                        "pathway": {
+                          "type": "string"
+                        },
+                        "status": {
+                          "type": "string"
+                        },
+                        "startedAt": {
+                          "type": "string"
+                        },
+                        "facilityName": {
+                          "type": "string"
+                        },
+                        "emergencyPhone": {
+                          "type": "string"
+                        },
+                        "afterHoursRoute": {
+                          "type": "string"
+                        },
+                        "accessMode": {
+                          "type": "string"
+                        }
+                      }
+                    },
+                    "currentVersion": {
+                      "type": "object",
+                      "nullable": true,
+                      "required": [
+                        "id",
+                        "versionNumber",
+                        "reasonForVisitApproved",
+                        "sourceRef",
+                        "language",
+                        "verificationState",
+                        "authorName",
+                        "authorRole",
+                        "changeSummary",
+                        "publishedAt"
+                      ],
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        },
+                        "versionNumber": {
+                          "type": "number"
+                        },
+                        "reasonForVisitApproved": {
+                          "type": "string"
+                        },
+                        "sourceRef": {
+                          "type": "string"
+                        },
+                        "language": {
+                          "type": "string"
+                        },
+                        "verificationState": {
+                          "type": "string"
+                        },
+                        "authorName": {
+                          "type": "string"
+                        },
+                        "authorRole": {
+                          "type": "string"
+                        },
+                        "changeSummary": {
+                          "type": "string"
+                        },
+                        "publishedAt": {
+                          "type": "string"
+                        },
+                        "previousVersionNumber": {
+                          "type": "number",
+                          "nullable": true
+                        },
+                        "previousPublishedAt": {
+                          "type": "string",
+                          "nullable": true
+                        }
+                      }
+                    },
+                    "instructions": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "id",
+                          "category",
+                          "approvedText",
+                          "sourceRef",
+                          "verificationState",
+                          "displayOrder"
+                        ],
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "category": {
+                            "type": "string"
+                          },
+                          "approvedText": {
+                            "type": "string"
+                          },
+                          "sourceRef": {
+                            "type": "string"
+                          },
+                          "verificationState": {
+                            "type": "string"
+                          },
+                          "displayOrder": {
+                            "type": "number"
+                          }
+                        }
+                      }
+                    },
+                    "warningSigns": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "id",
+                          "approvedText",
+                          "actionText",
+                          "contactRoute",
+                          "displayOrder"
+                        ],
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "approvedText": {
+                            "type": "string"
+                          },
+                          "actionText": {
+                            "type": "string"
+                          },
+                          "contactRoute": {
+                            "type": "string"
+                          },
+                          "displayOrder": {
+                            "type": "number"
+                          }
+                        }
+                      }
+                    },
+                    "followUps": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "id",
+                          "providerRef",
+                          "locationText",
+                          "bookingStatus",
+                          "contactInstructions",
+                          "sourceRef"
+                        ],
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "providerRef": {
+                            "type": "string"
+                          },
+                          "locationText": {
+                            "type": "string"
+                          },
+                          "appointmentAt": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "bookingStatus": {
+                            "type": "string"
+                          },
+                          "contactInstructions": {
+                            "type": "string"
+                          },
+                          "sourceRef": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    },
+                    "diff": {
+                      "type": "object",
+                      "nullable": true,
+                      "required": [
+                        "reasonChanged",
+                        "instructionsAdded",
+                        "instructionsRemoved",
+                        "warningSignsChanged",
+                        "summaryText"
+                      ],
+                      "properties": {
+                        "reasonChanged": {
+                          "type": "boolean"
+                        },
+                        "instructionsAdded": {
+                          "type": "number"
+                        },
+                        "instructionsRemoved": {
+                          "type": "number"
+                        },
+                        "warningSignsChanged": {
+                          "type": "boolean"
+                        },
+                        "summaryText": {
+                          "type": "string"
+                        }
+                      }
+                    },
+                    "currentAcknowledgement": {
+                      "type": "object",
+                      "nullable": true,
+                      "required": [
+                        "id",
+                        "planVersionId",
+                        "versionNumber",
+                        "status",
+                        "acknowledgedAt"
+                      ],
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        },
+                        "planVersionId": {
+                          "type": "string"
+                        },
+                        "versionNumber": {
+                          "type": "number"
+                        },
+                        "status": {
+                          "type": "string"
+                        },
+                        "note": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "acknowledgedAt": {
+                          "type": "string"
+                        }
+                      }
+                    },
+                    "previousAcknowledgement": {
+                      "type": "object",
+                      "nullable": true,
+                      "required": [
+                        "id",
+                        "planVersionId",
+                        "versionNumber",
+                        "status",
+                        "acknowledgedAt"
+                      ],
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        },
+                        "planVersionId": {
+                          "type": "string"
+                        },
+                        "versionNumber": {
+                          "type": "number"
+                        },
+                        "status": {
+                          "type": "string"
+                        },
+                        "note": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "acknowledgedAt": {
+                          "type": "string"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Get latest clinician-published care plan snapshot for an episode",
+        "tags": [
+          "Care Plans"
+        ]
+      }
+    },
+    "/v1/episodes/{id}/care-plan/versions/diff": {
+      "get": {
+        "operationId": "CarePlansController_getVersionDiff_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "hasDiff"
+                  ],
+                  "properties": {
+                    "hasDiff": {
+                      "type": "boolean"
+                    },
+                    "currentVersionNumber": {
+                      "type": "number",
+                      "nullable": true
+                    },
+                    "previousVersionNumber": {
+                      "type": "number",
+                      "nullable": true
+                    },
+                    "diff": {
+                      "type": "object",
+                      "nullable": true,
+                      "properties": {
+                        "summaryText": {
+                          "type": "string"
+                        },
+                        "reasonChanged": {
+                          "type": "boolean"
+                        },
+                        "instructionsAdded": {
+                          "type": "number"
+                        },
+                        "instructionsRemoved": {
+                          "type": "number"
+                        },
+                        "warningSignsChanged": {
+                          "type": "boolean"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Get structured diff between latest and previous CarePlanVersions",
+        "tags": [
+          "Care Plans"
+        ]
+      }
+    },
+    "/v1/episodes/{id}/acknowledgements": {
+      "post": {
+        "operationId": "CarePlansController_acknowledgePlan_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PatientAcknowledgementDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "id",
+                    "episodeId",
+                    "planVersionId",
+                    "status",
+                    "acknowledgedAt"
+                  ],
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "episodeId": {
+                      "type": "string"
+                    },
+                    "planVersionId": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "string"
+                    },
+                    "note": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "acknowledgedAt": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Record patient receipt acknowledgement for a published CarePlanVersion",
+        "tags": [
+          "Care Plans"
+        ]
+      }
+    },
+    "/v1/clinician/episodes/{id}/plans": {
+      "get": {
+        "operationId": "CarePlansController_listPlansForStaff_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "versions"
+                  ],
+                  "properties": {
+                    "planId": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "versions": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "id",
+                          "versionNumber",
+                          "reasonForVisitApproved",
+                          "sourceRef",
+                          "language",
+                          "verificationState",
+                          "authorName",
+                          "createdAt",
+                          "instructions",
+                          "warningSigns",
+                          "followUps",
+                          "acknowledgements"
+                        ],
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "versionNumber": {
+                            "type": "number"
+                          },
+                          "reasonForVisitApproved": {
+                            "type": "string"
+                          },
+                          "sourceRef": {
+                            "type": "string"
+                          },
+                          "language": {
+                            "type": "string"
+                          },
+                          "verificationState": {
+                            "type": "string"
+                          },
+                          "authorName": {
+                            "type": "string"
+                          },
+                          "reviewerName": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "changeSummary": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "publishedAt": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "createdAt": {
+                            "type": "string"
+                          },
+                          "instructions": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "required": [
+                                "id",
+                                "category",
+                                "approvedText",
+                                "sourceRef",
+                                "displayOrder"
+                              ],
+                              "properties": {
+                                "id": {
+                                  "type": "string"
+                                },
+                                "category": {
+                                  "type": "string"
+                                },
+                                "approvedText": {
+                                  "type": "string"
+                                },
+                                "sourceRef": {
+                                  "type": "string"
+                                },
+                                "displayOrder": {
+                                  "type": "number"
+                                }
+                              }
+                            }
+                          },
+                          "warningSigns": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "required": [
+                                "id",
+                                "approvedText",
+                                "actionText",
+                                "contactRoute",
+                                "displayOrder"
+                              ],
+                              "properties": {
+                                "id": {
+                                  "type": "string"
+                                },
+                                "approvedText": {
+                                  "type": "string"
+                                },
+                                "actionText": {
+                                  "type": "string"
+                                },
+                                "contactRoute": {
+                                  "type": "string"
+                                },
+                                "displayOrder": {
+                                  "type": "number"
+                                }
+                              }
+                            }
+                          },
+                          "followUps": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "required": [
+                                "id",
+                                "providerRef",
+                                "locationText",
+                                "bookingStatus",
+                                "contactInstructions",
+                                "sourceRef"
+                              ],
+                              "properties": {
+                                "id": {
+                                  "type": "string"
+                                },
+                                "providerRef": {
+                                  "type": "string"
+                                },
+                                "locationText": {
+                                  "type": "string"
+                                },
+                                "appointmentAt": {
+                                  "type": "string",
+                                  "nullable": true
+                                },
+                                "bookingStatus": {
+                                  "type": "string"
+                                },
+                                "contactInstructions": {
+                                  "type": "string"
+                                },
+                                "sourceRef": {
+                                  "type": "string"
+                                }
+                              }
+                            }
+                          },
+                          "acknowledgements": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "required": [
+                                "id",
+                                "status",
+                                "acknowledgedAt"
+                              ],
+                              "properties": {
+                                "id": {
+                                  "type": "string"
+                                },
+                                "status": {
+                                  "type": "string"
+                                },
+                                "note": {
+                                  "type": "string",
+                                  "nullable": true
+                                },
+                                "acknowledgedAt": {
+                                  "type": "string"
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "List care plan drafts and immutable versions for clinician editor",
+        "tags": [
+          "Care Plans"
+        ]
+      }
+    },
+    "/v1/clinician/episodes/{id}/plan-drafts": {
+      "post": {
+        "operationId": "CarePlansController_savePlanDraft_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CarePlanDraftCreateDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "planId",
+                    "draftVersionId",
+                    "versionNumber",
+                    "verificationState"
+                  ],
+                  "properties": {
+                    "planId": {
+                      "type": "string"
+                    },
+                    "draftVersionId": {
+                      "type": "string"
+                    },
+                    "versionNumber": {
+                      "type": "number"
+                    },
+                    "verificationState": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Create or update an unpublished care plan draft",
+        "tags": [
+          "Care Plans"
+        ]
+      }
+    },
+    "/v1/clinician/plans/{draftId}/submit-review": {
+      "post": {
+        "operationId": "CarePlansController_submitReview_v1",
+        "parameters": [
+          {
+            "name": "draftId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "draftVersionId",
+                    "versionNumber",
+                    "verificationState"
+                  ],
+                  "properties": {
+                    "draftVersionId": {
+                      "type": "string"
+                    },
+                    "versionNumber": {
+                      "type": "number"
+                    },
+                    "verificationState": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Mark an unpublished draft as STAFF_REVIEWED for clinician sign-off",
+        "tags": [
+          "Care Plans"
+        ]
+      }
+    },
+    "/v1/clinician/plans/{draftId}/publish": {
+      "post": {
+        "operationId": "CarePlansController_publishDraft_v1",
+        "parameters": [
+          {
+            "name": "draftId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "planVersionId",
+                    "episodeId",
+                    "versionNumber",
+                    "verificationState",
+                    "publishedAt"
+                  ],
+                  "properties": {
+                    "planVersionId": {
+                      "type": "string"
+                    },
+                    "episodeId": {
+                      "type": "string"
+                    },
+                    "versionNumber": {
+                      "type": "number"
+                    },
+                    "verificationState": {
+                      "type": "string"
+                    },
+                    "publishedAt": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Publish an immutable CLINICIAN_CONFIRMED CarePlanVersion snapshot",
+        "tags": [
+          "Care Plans"
+        ]
+      }
+    },
+    "/v1/episodes/{id}/medications": {
+      "get": {
+        "operationId": "MedicationReconciliationController_listEpisodeMedications_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "versionId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "statements",
+                    "discrepancies"
+                  ],
+                  "properties": {
+                    "planVersionId": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "versionNumber": {
+                      "type": "number",
+                      "nullable": true
+                    },
+                    "statements": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "id",
+                          "listBucket",
+                          "rawSourceText",
+                          "structuredFields",
+                          "verificationState",
+                          "createdAt"
+                        ],
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "listBucket": {
+                            "type": "string"
+                          },
+                          "reconciliationAction": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "rawSourceText": {
+                            "type": "string"
+                          },
+                          "structuredFields": {
+                            "type": "object",
+                            "required": [
+                              "name"
+                            ],
+                            "properties": {
+                              "name": {
+                                "type": "string"
+                              },
+                              "strength": {
+                                "type": "string"
+                              },
+                              "dose": {
+                                "type": "string"
+                              },
+                              "route": {
+                                "type": "string"
+                              },
+                              "frequency": {
+                                "type": "string"
+                              },
+                              "duration": {
+                                "type": "string"
+                              }
+                            }
+                          },
+                          "verificationState": {
+                            "type": "string"
+                          },
+                          "verifierName": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "verifierRole": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "verifiedAt": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "createdAt": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    },
+                    "discrepancies": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "id",
+                          "discrepancyType",
+                          "resolutionState"
+                        ],
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "homeStatementId": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "dischargeStatementId": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "discrepancyType": {
+                            "type": "string"
+                          },
+                          "resolutionState": {
+                            "type": "string"
+                          },
+                          "resolutionNote": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "resolvedAt": {
+                            "type": "string",
+                            "nullable": true
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "List episode medication statements with provenance and discrepancies (respects caregiver Exclude Meds)",
+        "tags": [
+          "Medication Reconciliation"
+        ]
+      }
+    },
+    "/v1/episodes/{id}/medications/{medId}/report-issue": {
+      "post": {
+        "operationId": "MedicationReconciliationController_reportIssue_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "medId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MedicationReportIssueDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "reported",
+                    "questionId",
+                    "status"
+                  ],
+                  "properties": {
+                    "reported": {
+                      "type": "boolean"
+                    },
+                    "questionId": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Report a medication concern or mismatch to the clinical team",
+        "tags": [
+          "Medication Reconciliation"
+        ]
+      }
+    },
+    "/v1/clinician/plans/{versionId}/medications": {
+      "post": {
+        "operationId": "MedicationReconciliationController_addMedicationToDraft_v1",
+        "parameters": [
+          {
+            "name": "versionId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MedicationStatementInputDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "id",
+                    "listBucket",
+                    "verificationState"
+                  ],
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "listBucket": {
+                      "type": "string"
+                    },
+                    "verificationState": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Add a medication statement to a draft version and detect discrepancies",
+        "tags": [
+          "Medication Reconciliation"
+        ]
+      }
+    },
+    "/v1/clinician/medications/{medId}/verify": {
+      "post": {
+        "operationId": "MedicationReconciliationController_verifyMedication_v1",
+        "parameters": [
+          {
+            "name": "medId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "id",
+                    "verificationState",
+                    "verifiedAt"
+                  ],
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "verificationState": {
+                      "type": "string"
+                    },
+                    "verifiedAt": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Verify a draft medication statement as clinician or pharmacist",
+        "tags": [
+          "Medication Reconciliation"
+        ]
+      }
+    },
+    "/v1/clinician/discrepancies/{discrepancyId}/resolve": {
+      "post": {
+        "operationId": "MedicationReconciliationController_resolveDiscrepancy_v1",
+        "parameters": [
+          {
+            "name": "discrepancyId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MedicationDiscrepancyResolveDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "id",
+                    "resolutionState",
+                    "resolvedAt"
+                  ],
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "resolutionState": {
+                      "type": "string"
+                    },
+                    "resolvedAt": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Resolve an open medication reconciliation discrepancy",
+        "tags": [
+          "Medication Reconciliation"
+        ]
+      }
+    },
+    "/v1/episodes/{id}/tasks": {
+      "get": {
+        "operationId": "TasksQuestionsController_listEpisodeTasks_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "tasks",
+                    "questions"
+                  ],
+                  "properties": {
+                    "tasks": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "id",
+                          "title",
+                          "ownerType",
+                          "status",
+                          "createdAt"
+                        ],
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "title": {
+                            "type": "string"
+                          },
+                          "description": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "ownerType": {
+                            "type": "string"
+                          },
+                          "status": {
+                            "type": "string"
+                          },
+                          "dueAt": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "completedAt": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "createdAt": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    },
+                    "questions": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "id",
+                          "category",
+                          "messageText",
+                          "status",
+                          "responseDueAt",
+                          "createdAt"
+                        ],
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "category": {
+                            "type": "string"
+                          },
+                          "messageText": {
+                            "type": "string"
+                          },
+                          "status": {
+                            "type": "string"
+                          },
+                          "responseText": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "responseDueAt": {
+                            "type": "string"
+                          },
+                          "respondedAt": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "createdAt": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "List care episode follow-up tasks and submitted questions",
+        "tags": [
+          "Tasks & Questions"
+        ]
+      }
+    },
+    "/v1/tasks/{id}/patient-completion": {
+      "post": {
+        "operationId": "TasksQuestionsController_completeTask_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "id",
+                    "status",
+                    "completedAt"
+                  ],
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "string"
+                    },
+                    "completedAt": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Mark a patient/caregiver task complete",
+        "tags": [
+          "Tasks & Questions"
+        ]
+      }
+    },
+    "/v1/episodes/{id}/questions": {
+      "post": {
+        "operationId": "TasksQuestionsController_submitQuestion_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/QuestionSubmissionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "id",
+                    "category",
+                    "status",
+                    "responseDueAt",
+                    "createdAt"
+                  ],
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "category": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "string"
+                    },
+                    "responseDueAt": {
+                      "type": "string"
+                    },
+                    "createdAt": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Submit a structured care-plan question (requires urgent symptom disclaimer acknowledgement)",
+        "tags": [
+          "Tasks & Questions"
+        ]
+      }
+    },
+    "/v1/clinician/episodes/{id}/tasks": {
+      "post": {
+        "operationId": "TasksQuestionsController_createTask_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TaskCreateDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "id",
+                    "title",
+                    "ownerType",
+                    "status"
+                  ],
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "ownerType": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "string"
+                    },
+                    "dueAt": {
+                      "type": "string",
+                      "nullable": true
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Create a discharge transition task linked to an episode",
+        "tags": [
+          "Tasks & Questions"
+        ]
+      }
+    },
+    "/v1/tasks/{id}/staff-verification": {
+      "post": {
+        "operationId": "TasksQuestionsController_verifyTask_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "id",
+                    "status",
+                    "completedAt"
+                  ],
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "string"
+                    },
+                    "completedAt": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Verify completion of a task as care team staff",
+        "tags": [
+          "Tasks & Questions"
+        ]
+      }
+    },
+    "/v1/clinician/questions": {
+      "get": {
+        "operationId": "TasksQuestionsController_listFacilityQuestions_v1",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "questions"
+                  ],
+                  "properties": {
+                    "questions": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "id",
+                          "episodeId",
+                          "externalPatientRef",
+                          "identityVerificationState",
+                          "encounterRef",
+                          "pathway",
+                          "category",
+                          "messageText",
+                          "queueId",
+                          "priority",
+                          "status",
+                          "submittedByRole",
+                          "internalNotes",
+                          "responseDueAt",
+                          "createdAt"
+                        ],
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "episodeId": {
+                            "type": "string"
+                          },
+                          "externalPatientRef": {
+                            "type": "string"
+                          },
+                          "identityVerificationState": {
+                            "type": "string"
+                          },
+                          "encounterRef": {
+                            "type": "string"
+                          },
+                          "pathway": {
+                            "type": "string"
+                          },
+                          "category": {
+                            "type": "string"
+                          },
+                          "messageText": {
+                            "type": "string"
+                          },
+                          "queueId": {
+                            "type": "string"
+                          },
+                          "priority": {
+                            "type": "string"
+                          },
+                          "status": {
+                            "type": "string"
+                          },
+                          "submittedByRole": {
+                            "type": "string"
+                          },
+                          "assignedTeamId": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "assignedTeamName": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "assignedStaffId": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "assignedStaffName": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "assignedStaffRole": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "internalNotes": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "required": [
+                                "actorName",
+                                "note",
+                                "createdAt"
+                              ],
+                              "properties": {
+                                "actorName": {
+                                  "type": "string"
+                                },
+                                "note": {
+                                  "type": "string"
+                                },
+                                "createdAt": {
+                                  "type": "string"
+                                }
+                              }
+                            }
+                          },
+                          "responseText": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "respondedByName": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "responseDueAt": {
+                            "type": "string"
+                          },
+                          "respondedAt": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "createdAt": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "List facility SLA question triage queue",
+        "tags": [
+          "Tasks & Questions"
+        ]
+      }
+    },
+    "/v1/clinician/questions/{id}/route": {
+      "post": {
+        "operationId": "TasksQuestionsController_routeQuestion_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/QuestionRouteDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "id",
+                    "status",
+                    "priority",
+                    "internalNotes"
+                  ],
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "string"
+                    },
+                    "priority": {
+                      "type": "string"
+                    },
+                    "assignedTeamId": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "assignedStaffId": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "internalNotes": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "actorName",
+                          "note",
+                          "createdAt"
+                        ],
+                        "properties": {
+                          "actorName": {
+                            "type": "string"
+                          },
+                          "note": {
+                            "type": "string"
+                          },
+                          "createdAt": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Assign or escalate a patient question to a named care team member",
+        "tags": [
+          "Tasks & Questions"
+        ]
+      }
+    },
+    "/v1/clinician/questions/{id}/notes": {
+      "post": {
+        "operationId": "TasksQuestionsController_addInternalNote_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/QuestionInternalNoteDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "id",
+                    "internalNotes"
+                  ],
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "internalNotes": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "actorName",
+                          "note",
+                          "createdAt"
+                        ],
+                        "properties": {
+                          "actorName": {
+                            "type": "string"
+                          },
+                          "note": {
+                            "type": "string"
+                          },
+                          "createdAt": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Record an internal clinical triage note on a question",
+        "tags": [
+          "Tasks & Questions"
+        ]
+      }
+    },
+    "/v1/clinician/questions/{id}/respond": {
+      "post": {
+        "operationId": "TasksQuestionsController_respondQuestion_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/QuestionRespondDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "id",
+                    "status",
+                    "respondedAt"
+                  ],
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "string"
+                    },
+                    "respondedAt": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Respond to a patient question and notify patient safely",
+        "tags": [
+          "Tasks & Questions"
+        ]
+      }
+    },
+    "/v1/episodes/{id}/documents": {
+      "get": {
+        "operationId": "DocumentsController_listDocuments_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "documents"
+                  ],
+                  "properties": {
+                    "documents": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "id",
+                          "title",
+                          "mimeType",
+                          "sha256Checksum",
+                          "clamavStatus",
+                          "createdAt"
+                        ],
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "title": {
+                            "type": "string"
+                          },
+                          "mimeType": {
+                            "type": "string"
+                          },
+                          "sha256Checksum": {
+                            "type": "string"
+                          },
+                          "clamavStatus": {
+                            "type": "string"
+                          },
+                          "createdAt": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "List sanitized discharge documents attached to a care episode",
+        "tags": [
+          "Documents"
+        ]
+      }
+    },
+    "/v1/episodes/{id}/documents/{docId}": {
+      "get": {
+        "operationId": "DocumentsController_getDocument_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "docId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "id",
+                    "title",
+                    "mimeType",
+                    "sha256Checksum",
+                    "clamavStatus",
+                    "contentText",
+                    "createdAt"
+                  ],
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "mimeType": {
+                      "type": "string"
+                    },
+                    "sha256Checksum": {
+                      "type": "string"
+                    },
+                    "clamavStatus": {
+                      "type": "string"
+                    },
+                    "contentText": {
+                      "type": "string"
+                    },
+                    "createdAt": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Retrieve verified discharge packet content for clinician/patient review",
+        "tags": [
+          "Documents"
+        ]
+      }
+    },
+    "/v1/clinician/episodes/{id}/documents": {
+      "post": {
+        "operationId": "DocumentsController_registerDocument_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DocumentRegisterDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "id",
+                    "title",
+                    "sha256Checksum",
+                    "clamavStatus",
+                    "createdAt"
+                  ],
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "sha256Checksum": {
+                      "type": "string"
+                    },
+                    "clamavStatus": {
+                      "type": "string"
+                    },
+                    "createdAt": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Attach a verified discharge summary document for split-screen plan authoring",
+        "tags": [
+          "Documents"
+        ]
+      }
     }
   },
   "info": {
@@ -1498,6 +4940,51 @@
       }
     },
     "schemas": {
+      "BreakGlassCreateDto": {
+        "type": "object",
+        "properties": {
+          "episodeId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "reasonCode": {
+            "type": "string",
+            "enum": [
+              "EMERGENCY_CARE",
+              "COVERAGE_HANDOFF",
+              "SAFETY_AUDIT"
+            ]
+          },
+          "justification": {
+            "type": "string",
+            "minLength": 8,
+            "maxLength": 1000
+          },
+          "durationMinutes": {
+            "type": "integer",
+            "minimum": 5,
+            "exclusiveMinimum": false,
+            "maximum": 120,
+            "exclusiveMaximum": false,
+            "default": 15
+          }
+        },
+        "required": [
+          "episodeId",
+          "reasonCode",
+          "justification"
+        ]
+      },
+      "BreakGlassReviewDto": {
+        "type": "object",
+        "properties": {
+          "reviewNote": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 500
+          }
+        }
+      },
       "OtpRequestDto": {
         "type": "object",
         "properties": {
@@ -1601,6 +5088,36 @@
           "refreshToken"
         ]
       },
+      "HospitalPilotRequestDto": {
+        "type": "object",
+        "properties": {
+          "hospitalName": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 160
+          },
+          "pathway": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 120
+          },
+          "safetyLeadName": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 120
+          },
+          "safetyLeadWorkEmail": {
+            "type": "string",
+            "format": "email"
+          }
+        },
+        "required": [
+          "hospitalName",
+          "pathway",
+          "safetyLeadName",
+          "safetyLeadWorkEmail"
+        ]
+      },
       "CreatePatientInviteDto": {
         "type": "object",
         "properties": {
@@ -1638,6 +5155,14 @@
             "type": "string",
             "minLength": 6,
             "maxLength": 64
+          },
+          "verificationMethod": {
+            "type": "string",
+            "enum": [
+              "DOB",
+              "ENCOUNTER_LAST4"
+            ],
+            "default": "DOB"
           },
           "verificationValue": {
             "type": "string",
@@ -1944,6 +5469,507 @@
         "required": [
           "status",
           "scheduledForIso"
+        ]
+      },
+      "PatientSearchDto": {
+        "type": "object",
+        "properties": {
+          "query": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          }
+        },
+        "required": [
+          "query"
+        ]
+      },
+      "ClinicianEpisodeCreateDto": {
+        "type": "object",
+        "properties": {
+          "externalPatientRef": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 100
+          },
+          "encounterRef": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 100
+          },
+          "pathway": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 120,
+            "default": "Adult Elective Surgery Discharge"
+          },
+          "verificationDob": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          },
+          "issueInvite": {
+            "type": "boolean",
+            "default": true
+          }
+        },
+        "required": [
+          "externalPatientRef",
+          "encounterRef",
+          "verificationDob"
+        ]
+      },
+      "IdentityGateConfirmDto": {
+        "type": "object",
+        "properties": {
+          "confirmedIdentifier": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 100
+          },
+          "verificationDob": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          }
+        },
+        "required": [
+          "confirmedIdentifier"
+        ]
+      },
+      "PatientAcknowledgementDto": {
+        "type": "object",
+        "properties": {
+          "planVersionId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "UNDERSTOOD",
+              "HAS_QUESTIONS",
+              "NEEDS_CORRECTION"
+            ]
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 1000
+          }
+        },
+        "required": [
+          "planVersionId",
+          "status"
+        ]
+      },
+      "CarePlanDraftCreateDto": {
+        "type": "object",
+        "properties": {
+          "reasonForVisitApproved": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 1000
+          },
+          "sourceRef": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          },
+          "language": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 16,
+            "default": "en"
+          },
+          "changeSummary": {
+            "type": "string",
+            "maxLength": 1000
+          },
+          "instructions": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 100,
+            "items": {
+              "type": "object",
+              "properties": {
+                "category": {
+                  "type": "string",
+                  "enum": [
+                    "REASON_FOR_VISIT",
+                    "WOUND_CARE",
+                    "ACTIVITY",
+                    "DIET",
+                    "GENERAL"
+                  ]
+                },
+                "approvedText": {
+                  "type": "string",
+                  "minLength": 3,
+                  "maxLength": 4000
+                },
+                "sourceRef": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 500
+                },
+                "displayOrder": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "exclusiveMinimum": false,
+                  "maximum": 500,
+                  "exclusiveMaximum": false
+                }
+              },
+              "required": [
+                "category",
+                "approvedText",
+                "sourceRef",
+                "displayOrder"
+              ]
+            }
+          },
+          "warningSigns": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 50,
+            "items": {
+              "type": "object",
+              "properties": {
+                "approvedText": {
+                  "type": "string",
+                  "minLength": 3,
+                  "maxLength": 2000
+                },
+                "actionText": {
+                  "type": "string",
+                  "minLength": 3,
+                  "maxLength": 1000
+                },
+                "contactRoute": {
+                  "type": "string",
+                  "minLength": 3,
+                  "maxLength": 300
+                },
+                "displayOrder": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "exclusiveMinimum": false,
+                  "maximum": 200,
+                  "exclusiveMaximum": false
+                }
+              },
+              "required": [
+                "approvedText",
+                "actionText",
+                "contactRoute",
+                "displayOrder"
+              ]
+            }
+          },
+          "followUps": {
+            "type": "array",
+            "maxItems": 20,
+            "items": {
+              "type": "object",
+              "properties": {
+                "providerRef": {
+                  "type": "string",
+                  "minLength": 2,
+                  "maxLength": 200
+                },
+                "locationText": {
+                  "type": "string",
+                  "minLength": 2,
+                  "maxLength": 400
+                },
+                "appointmentAt": {
+                  "type": "string",
+                  "format": "date-time",
+                  "nullable": true
+                },
+                "bookingStatus": {
+                  "type": "string",
+                  "enum": [
+                    "CONFIRMED",
+                    "PENDING",
+                    "RESCHEDULE_REQUESTED"
+                  ],
+                  "default": "CONFIRMED"
+                },
+                "contactInstructions": {
+                  "type": "string",
+                  "minLength": 2,
+                  "maxLength": 500
+                },
+                "sourceRef": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 300
+                }
+              },
+              "required": [
+                "providerRef",
+                "locationText",
+                "contactInstructions",
+                "sourceRef"
+              ]
+            }
+          }
+        },
+        "required": [
+          "reasonForVisitApproved",
+          "sourceRef",
+          "instructions",
+          "warningSigns"
+        ]
+      },
+      "MedicationReportIssueDto": {
+        "type": "object",
+        "properties": {
+          "note": {
+            "type": "string",
+            "minLength": 5,
+            "maxLength": 2000
+          }
+        },
+        "required": [
+          "note"
+        ]
+      },
+      "MedicationStatementInputDto": {
+        "type": "object",
+        "properties": {
+          "listBucket": {
+            "type": "string",
+            "enum": [
+              "HOME",
+              "DISCHARGE",
+              "RECONCILED"
+            ]
+          },
+          "reconciliationAction": {
+            "type": "string",
+            "enum": [
+              "CONTINUE",
+              "MODIFY",
+              "STOP",
+              "NEW"
+            ],
+            "nullable": true
+          },
+          "rawSourceText": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "structuredFields": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 300
+              },
+              "strength": {
+                "type": "string",
+                "maxLength": 100
+              },
+              "dose": {
+                "type": "string",
+                "maxLength": 100
+              },
+              "route": {
+                "type": "string",
+                "maxLength": 100
+              },
+              "frequency": {
+                "type": "string",
+                "maxLength": 200
+              },
+              "duration": {
+                "type": "string",
+                "maxLength": 150
+              }
+            },
+            "required": [
+              "name"
+            ]
+          },
+          "sourceDocumentId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          }
+        },
+        "required": [
+          "listBucket",
+          "rawSourceText",
+          "structuredFields"
+        ]
+      },
+      "MedicationDiscrepancyResolveDto": {
+        "type": "object",
+        "properties": {
+          "reconciliationAction": {
+            "type": "string",
+            "enum": [
+              "CONTINUE",
+              "MODIFY",
+              "STOP",
+              "NEW"
+            ]
+          },
+          "resolutionNote": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 1000
+          }
+        },
+        "required": [
+          "reconciliationAction",
+          "resolutionNote"
+        ]
+      },
+      "QuestionSubmissionDto": {
+        "type": "object",
+        "properties": {
+          "category": {
+            "type": "string",
+            "enum": [
+              "MEDICATION_CONCERN",
+              "APPOINTMENT_SCHEDULING",
+              "INSTRUCTION_CLARIFICATION",
+              "WRONG_INFO_REPORT",
+              "GENERAL"
+            ]
+          },
+          "message": {
+            "type": "string",
+            "minLength": 5,
+            "maxLength": 3000
+          },
+          "emergencyNoticeAcknowledged": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "category",
+          "message",
+          "emergencyNoticeAcknowledged"
+        ]
+      },
+      "TaskCreateDto": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 240
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 2000
+          },
+          "ownerType": {
+            "type": "string",
+            "enum": [
+              "PATIENT",
+              "CAREGIVER",
+              "STAFF"
+            ]
+          },
+          "dueAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          }
+        },
+        "required": [
+          "title",
+          "ownerType"
+        ]
+      },
+      "QuestionRouteDto": {
+        "type": "object",
+        "properties": {
+          "assignedTeamId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "assignedStaffId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "priority": {
+            "type": "string",
+            "enum": [
+              "NORMAL",
+              "HIGH"
+            ]
+          },
+          "escalate": {
+            "type": "boolean",
+            "default": false
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 1000
+          }
+        }
+      },
+      "QuestionInternalNoteDto": {
+        "type": "object",
+        "properties": {
+          "note": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 1000
+          }
+        },
+        "required": [
+          "note"
+        ]
+      },
+      "QuestionRespondDto": {
+        "type": "object",
+        "properties": {
+          "responseText": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 3000
+          },
+          "closeQuestion": {
+            "type": "boolean",
+            "default": true
+          }
+        },
+        "required": [
+          "responseText"
+        ]
+      },
+      "DocumentRegisterDto": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 160
+          },
+          "mimeType": {
+            "type": "string",
+            "enum": [
+              "application/pdf",
+              "text/plain"
+            ],
+            "default": "application/pdf"
+          },
+          "contentText": {
+            "type": "string",
+            "minLength": 5,
+            "maxLength": 50000
+          }
+        },
+        "required": [
+          "title",
+          "contentText"
         ]
       }
     }

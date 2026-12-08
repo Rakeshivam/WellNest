@@ -24,6 +24,9 @@ export const documentAssets = pgTable('document_assets', {
     .notNull()
     .references(() => facilities.id, { onDelete: 'restrict' }),
   episodeId: uuid('episode_id').notNull(),
+  title: text('title').default('Discharge Summary Document').notNull(),
+  mimeType: text('mime_type').default('application/pdf').notNull(),
+  contentText: text('content_text'),
   s3Key: text('s3_key').notNull().unique(),
   sha256Checksum: text('sha256_checksum').notNull(),
   clamavStatus: text('clamav_status').default('PENDING').notNull(),
@@ -70,5 +73,15 @@ export const idempotencyRecords = pgTable('idempotency_records', {
   responseStatus: integer('response_status').notNull(),
   responseBody: jsonb('response_body').$type<Record<string, unknown>>().notNull(),
   expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+});
+
+export const hospitalPilotRequests = pgTable('hospital_pilot_requests', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  hospitalName: text('hospital_name').notNull(),
+  pathway: text('pathway').notNull(),
+  safetyLeadName: text('safety_lead_name').notNull(),
+  safetyLeadWorkEmail: text('safety_lead_work_email').notNull(),
+  status: text('status').default('NEW').notNull(),
   createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
 });

@@ -1,13 +1,5 @@
-import { Card, CardTitle } from '@/components/ui/Card';
+import { ConsoleWorkspace } from '@/components/console/ConsoleWorkspace';
 
-export default function AdminOverviewPage() {
-  return (
-    <Card className="space-y-2">
-      <CardTitle>Facility Governance &amp; Audit Ledger</CardTitle>
-      <p className="text-sm text-slate-600">
-        Manages care team roles, approved instruction templates, escalation SLA routes, and
-        hash-chained audit ledger review.
-      </p>
-    </Card>
-  );
+export default function AdminGovernancePage() {
+  return <ConsoleWorkspace initialTab="GOVERNANCE" />;
 }

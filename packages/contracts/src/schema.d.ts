@@ -38,6 +38,74 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/admin/governance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get immutable facility audit ledger, hash chain integrity, and break-glass sessions */
+        get: operations["AuditLedgerController_getGovernance_v1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/break-glass": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Grant a time-bounded break-glass emergency clinical read session */
+        post: operations["AuditLedgerController_grantBreakGlass_v1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/break-glass/{id}/review": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Record compliance review sign-off for a break-glass emergency session */
+        post: operations["AuditLedgerController_reviewBreakGlass_v1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/audit-ledger/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Generate a cryptographically signed audit ledger export bundle */
+        post: operations["AuditLedgerController_exportLedger_v1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/auth/otp/request": {
         parameters: {
             query?: never;
@@ -157,6 +225,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/pilot-requests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Submit a hospital discharge pilot inquiry */
+        post: operations["FacilityTenancyController_submitPilotRequest_v1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/clinician/invitations": {
         parameters: {
             query?: never;
@@ -168,6 +253,23 @@ export interface paths {
         put?: never;
         /** Issue a patient clinic invite code for an episode */
         post: operations["FacilityTenancyController_issueInvite_v1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/invitations/preview/{code}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Preview facility and pathway context for a clinic invite code (zero PHI) */
+        get: operations["PatientConsentController_previewInvite_v1"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -331,10 +433,550 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/me/shared-episodes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List episodes shared with the user as an active caregiver */
+        get: operations["CareEpisodesController_listSharedEpisodes_v1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/episodes/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get care episode details and treating facility contacts */
+        get: operations["CareEpisodesController_getEpisodeOverview_v1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/clinician/directory": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get facility info, care teams, and active clinical staff directory */
+        get: operations["CareEpisodesController_getFacilityDirectory_v1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/clinician/episodes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List facility care episodes for clinician queue */
+        get: operations["CareEpisodesController_listFacilityEpisodes_v1"];
+        put?: never;
+        /** Create a new hospital care episode and optionally issue patient invite */
+        post: operations["CareEpisodesController_createEpisode_v1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/clinician/patients/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Search linked facility episodes without placing PHI in URLs */
+        post: operations["CareEpisodesController_searchPatients_v1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/clinician/episodes/{id}/verify-identity": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Confirm two patient identifiers against hospital source record before opening plan */
+        post: operations["CareEpisodesController_confirmIdentityGate_v1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/clinician/episodes/{id}/close": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Close a care episode and revoke caregiver episode access */
+        post: operations["CareEpisodesController_closeEpisode_v1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/episodes/{id}/care-plan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get latest clinician-published care plan snapshot for an episode */
+        get: operations["CarePlansController_getEpisodeCarePlan_v1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/episodes/{id}/care-plan/versions/diff": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get structured diff between latest and previous CarePlanVersions */
+        get: operations["CarePlansController_getVersionDiff_v1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/episodes/{id}/acknowledgements": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Record patient receipt acknowledgement for a published CarePlanVersion */
+        post: operations["CarePlansController_acknowledgePlan_v1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/clinician/episodes/{id}/plans": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List care plan drafts and immutable versions for clinician editor */
+        get: operations["CarePlansController_listPlansForStaff_v1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/clinician/episodes/{id}/plan-drafts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Create or update an unpublished care plan draft */
+        post: operations["CarePlansController_savePlanDraft_v1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/clinician/plans/{draftId}/submit-review": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Mark an unpublished draft as STAFF_REVIEWED for clinician sign-off */
+        post: operations["CarePlansController_submitReview_v1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/clinician/plans/{draftId}/publish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Publish an immutable CLINICIAN_CONFIRMED CarePlanVersion snapshot */
+        post: operations["CarePlansController_publishDraft_v1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/episodes/{id}/medications": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List episode medication statements with provenance and discrepancies (respects caregiver Exclude Meds) */
+        get: operations["MedicationReconciliationController_listEpisodeMedications_v1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/episodes/{id}/medications/{medId}/report-issue": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Report a medication concern or mismatch to the clinical team */
+        post: operations["MedicationReconciliationController_reportIssue_v1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/clinician/plans/{versionId}/medications": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add a medication statement to a draft version and detect discrepancies */
+        post: operations["MedicationReconciliationController_addMedicationToDraft_v1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/clinician/medications/{medId}/verify": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Verify a draft medication statement as clinician or pharmacist */
+        post: operations["MedicationReconciliationController_verifyMedication_v1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/clinician/discrepancies/{discrepancyId}/resolve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Resolve an open medication reconciliation discrepancy */
+        post: operations["MedicationReconciliationController_resolveDiscrepancy_v1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/episodes/{id}/tasks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List care episode follow-up tasks and submitted questions */
+        get: operations["TasksQuestionsController_listEpisodeTasks_v1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/tasks/{id}/patient-completion": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Mark a patient/caregiver task complete */
+        post: operations["TasksQuestionsController_completeTask_v1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/episodes/{id}/questions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Submit a structured care-plan question (requires urgent symptom disclaimer acknowledgement) */
+        post: operations["TasksQuestionsController_submitQuestion_v1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/clinician/episodes/{id}/tasks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Create a discharge transition task linked to an episode */
+        post: operations["TasksQuestionsController_createTask_v1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/tasks/{id}/staff-verification": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Verify completion of a task as care team staff */
+        post: operations["TasksQuestionsController_verifyTask_v1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/clinician/questions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List facility SLA question triage queue */
+        get: operations["TasksQuestionsController_listFacilityQuestions_v1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/clinician/questions/{id}/route": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Assign or escalate a patient question to a named care team member */
+        post: operations["TasksQuestionsController_routeQuestion_v1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/clinician/questions/{id}/notes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Record an internal clinical triage note on a question */
+        post: operations["TasksQuestionsController_addInternalNote_v1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/clinician/questions/{id}/respond": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Respond to a patient question and notify patient safely */
+        post: operations["TasksQuestionsController_respondQuestion_v1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/episodes/{id}/documents": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List sanitized discharge documents attached to a care episode */
+        get: operations["DocumentsController_listDocuments_v1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/episodes/{id}/documents/{docId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Retrieve verified discharge packet content for clinician/patient review */
+        get: operations["DocumentsController_getDocument_v1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/clinician/episodes/{id}/documents": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Attach a verified discharge summary document for split-screen plan authoring */
+        post: operations["DocumentsController_registerDocument_v1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        BreakGlassCreateDto: {
+            /** Format: uuid */
+            episodeId: string;
+            /** @enum {string} */
+            reasonCode: "EMERGENCY_CARE" | "COVERAGE_HANDOFF" | "SAFETY_AUDIT";
+            justification: string;
+            /** @default 15 */
+            durationMinutes: number;
+        };
+        BreakGlassReviewDto: {
+            reviewNote?: string;
+        };
         OtpRequestDto: {
             identifier: string;
             /** @enum {string} */
@@ -360,6 +1002,13 @@ export interface components {
         RefreshTokenDto: {
             refreshToken: string;
         };
+        HospitalPilotRequestDto: {
+            hospitalName: string;
+            pathway: string;
+            safetyLeadName: string;
+            /** Format: email */
+            safetyLeadWorkEmail: string;
+        };
         CreatePatientInviteDto: {
             externalPatientRef: string;
             encounterRef: string;
@@ -369,6 +1018,11 @@ export interface components {
         };
         InviteAcceptDto: {
             inviteCode: string;
+            /**
+             * @default DOB
+             * @enum {string}
+             */
+            verificationMethod: "DOB" | "ENCOUNTER_LAST4";
             verificationValue: string;
             consents: {
                 /** @enum {string} */
@@ -458,6 +1112,129 @@ export interface components {
             scheduledForIso: string;
             snoozeMinutes?: number;
         };
+        PatientSearchDto: {
+            query: string;
+        };
+        ClinicianEpisodeCreateDto: {
+            externalPatientRef: string;
+            encounterRef: string;
+            /** @default Adult Elective Surgery Discharge */
+            pathway: string;
+            verificationDob: string;
+            /** @default true */
+            issueInvite: boolean;
+        };
+        IdentityGateConfirmDto: {
+            confirmedIdentifier: string;
+            verificationDob?: string;
+        };
+        PatientAcknowledgementDto: {
+            /** Format: uuid */
+            planVersionId: string;
+            /** @enum {string} */
+            status: "UNDERSTOOD" | "HAS_QUESTIONS" | "NEEDS_CORRECTION";
+            note?: string;
+        };
+        CarePlanDraftCreateDto: {
+            reasonForVisitApproved: string;
+            sourceRef: string;
+            /** @default en */
+            language: string;
+            changeSummary?: string;
+            instructions: {
+                /** @enum {string} */
+                category: "REASON_FOR_VISIT" | "WOUND_CARE" | "ACTIVITY" | "DIET" | "GENERAL";
+                approvedText: string;
+                sourceRef: string;
+                displayOrder: number;
+            }[];
+            warningSigns: {
+                approvedText: string;
+                actionText: string;
+                contactRoute: string;
+                displayOrder: number;
+            }[];
+            followUps?: {
+                providerRef: string;
+                locationText: string;
+                /** Format: date-time */
+                appointmentAt?: string | null;
+                /**
+                 * @default CONFIRMED
+                 * @enum {string}
+                 */
+                bookingStatus: "CONFIRMED" | "PENDING" | "RESCHEDULE_REQUESTED";
+                contactInstructions: string;
+                sourceRef: string;
+            }[];
+        };
+        MedicationReportIssueDto: {
+            note: string;
+        };
+        MedicationStatementInputDto: {
+            /** @enum {string} */
+            listBucket: "HOME" | "DISCHARGE" | "RECONCILED";
+            /** @enum {string|null} */
+            reconciliationAction?: "CONTINUE" | "MODIFY" | "STOP" | "NEW" | null;
+            rawSourceText: string;
+            structuredFields: {
+                name: string;
+                strength?: string;
+                dose?: string;
+                route?: string;
+                frequency?: string;
+                duration?: string;
+            };
+            /** Format: uuid */
+            sourceDocumentId?: string | null;
+        };
+        MedicationDiscrepancyResolveDto: {
+            /** @enum {string} */
+            reconciliationAction: "CONTINUE" | "MODIFY" | "STOP" | "NEW";
+            resolutionNote: string;
+        };
+        QuestionSubmissionDto: {
+            /** @enum {string} */
+            category: "MEDICATION_CONCERN" | "APPOINTMENT_SCHEDULING" | "INSTRUCTION_CLARIFICATION" | "WRONG_INFO_REPORT" | "GENERAL";
+            message: string;
+            emergencyNoticeAcknowledged: boolean;
+        };
+        TaskCreateDto: {
+            title: string;
+            description?: string;
+            /** @enum {string} */
+            ownerType: "PATIENT" | "CAREGIVER" | "STAFF";
+            /** Format: date-time */
+            dueAt?: string | null;
+        };
+        QuestionRouteDto: {
+            /** Format: uuid */
+            assignedTeamId?: string;
+            /** Format: uuid */
+            assignedStaffId?: string;
+            /** @enum {string} */
+            priority?: "NORMAL" | "HIGH";
+            /** @default false */
+            escalate: boolean;
+            note?: string;
+        };
+        QuestionInternalNoteDto: {
+            note: string;
+        };
+        QuestionRespondDto: {
+            responseText: string;
+            /** @default true */
+            closeQuestion: boolean;
+        };
+        DocumentRegisterDto: {
+            title: string;
+            /**
+             * @default application/pdf
+             * @enum {string}
+             */
+            mimeType: "application/pdf" | "text/plain";
+            contentText: string;
+        };
     };
     responses: never;
     parameters: never;
@@ -517,6 +1294,154 @@ export interface operations {
                         };
                         /** Format: date-time */
                         timestamp: string;
+                    };
+                };
+            };
+        };
+    };
+    AuditLedgerController_getGovernance_v1: {
+        parameters: {
+            query?: {
+                eventType?: string;
+                timeframe?: "today" | "7d" | "all";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        totalEvents: number;
+                        chainVerifiedPercent: number;
+                        latestCheckpointAt: string;
+                        activeBreakGlassCount: number;
+                        pendingReviewCount: number;
+                        breakGlassSessions: {
+                            id: string;
+                            clinicianName: string;
+                            clinicianRole: string;
+                            episodeId: string;
+                            encounterRef: string;
+                            patientRef: string;
+                            reasonCode: string;
+                            justification: string;
+                            expiresAt: string;
+                            reviewedByName?: string | null;
+                            reviewedAt?: string | null;
+                            createdAt: string;
+                            isActive: boolean;
+                            needsReview: boolean;
+                        }[];
+                        events: {
+                            id: string;
+                            actorId: string;
+                            actorName: string;
+                            actorRole: string;
+                            resourceType: string;
+                            resourceId: string;
+                            action: string;
+                            requestId: string;
+                            subjectEncounterRef?: string | null;
+                            subjectPatientRef?: string | null;
+                            metadata?: {
+                                [key: string]: unknown;
+                            };
+                            prevHash: string;
+                            eventHash: string;
+                            chainValid: boolean;
+                            occurredAt: string;
+                        }[];
+                    };
+                };
+            };
+        };
+    };
+    AuditLedgerController_grantBreakGlass_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BreakGlassCreateDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: string;
+                        episodeId: string;
+                        reasonCode: string;
+                        expiresAt: string;
+                    };
+                };
+            };
+        };
+    };
+    AuditLedgerController_reviewBreakGlass_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BreakGlassReviewDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: string;
+                        reviewedAt: string;
+                        reviewedBy: string;
+                    };
+                };
+            };
+        };
+    };
+    AuditLedgerController_exportLedger_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        exportedAt: string;
+                        facilityId: string;
+                        totalEvents: number;
+                        verifiedPercent: number;
+                        exportDigest: string;
+                        events: {
+                            [key: string]: unknown;
+                        }[];
                     };
                 };
             };
@@ -726,6 +1651,34 @@ export interface operations {
             };
         };
     };
+    FacilityTenancyController_submitPilotRequest_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HospitalPilotRequestDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        submitted: boolean;
+                        requestId: string;
+                        hospitalName: string;
+                        pathway: string;
+                    };
+                };
+            };
+        };
+    };
     FacilityTenancyController_issueInvite_v1: {
         parameters: {
             query?: never;
@@ -748,6 +1701,32 @@ export interface operations {
                         inviteCode: string;
                         episodeId: string;
                         pathway: string;
+                    };
+                };
+            };
+        };
+    };
+    PatientConsentController_previewInvite_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        facilityName: string;
+                        pathway: string;
+                        valid: boolean;
+                        expiresAt: string;
                     };
                 };
             };
@@ -1133,6 +2112,1133 @@ export interface operations {
                         status: string;
                         scheduledFor: string;
                         actedAt: string;
+                    };
+                };
+            };
+        };
+    };
+    CareEpisodesController_listSharedEpisodes_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        sharedEpisodes: {
+                            episodeId: string;
+                            facilityName: string;
+                            pathway: string;
+                            status: string;
+                            grantedScopes: string[];
+                            expiresAt?: string | null;
+                            emergencyPhone: string;
+                        }[];
+                    };
+                };
+            };
+        };
+    };
+    CareEpisodesController_getEpisodeOverview_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        episodeId: string;
+                        facilityId: string;
+                        facilityName: string;
+                        emergencyPhone: string;
+                        afterHoursRoute: string;
+                        encounterRef: string;
+                        pathway: string;
+                        status: string;
+                        startedAt: string;
+                        closedAt?: string | null;
+                        accessMode: string;
+                        careTeamName: string;
+                        leadClinicianName: string;
+                    };
+                };
+            };
+        };
+    };
+    CareEpisodesController_getFacilityDirectory_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        facility: {
+                            id: string;
+                            name: string;
+                            slug: string;
+                            emergencyPhone: string;
+                            afterHoursRoute: string;
+                        };
+                        careTeams: {
+                            id: string;
+                            name: string;
+                            pathway: string;
+                            escalationEmail?: string | null;
+                        }[];
+                        staffMembers: {
+                            id: string;
+                            displayName: string;
+                            role: string;
+                            email?: string | null;
+                            status: string;
+                        }[];
+                    };
+                };
+            };
+        };
+    };
+    CareEpisodesController_listFacilityEpisodes_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        episodes: {
+                            episodeId: string;
+                            externalPatientRef: string;
+                            identityVerificationState: string;
+                            encounterRef: string;
+                            pathway: string;
+                            status: string;
+                            careTeamName?: string | null;
+                            assignedStaffId?: string | null;
+                            assignedStaffName?: string | null;
+                            patientLinked: boolean;
+                            startedAt: string;
+                            latestVersionId?: string | null;
+                            latestVersionNumber?: number | null;
+                            latestVerificationState?: string | null;
+                            latestDraftPendingPublish: boolean;
+                            publishedVersionNumber?: number | null;
+                            publishedAt?: string | null;
+                            acknowledgementStatus?: string | null;
+                            acknowledgedAt?: string | null;
+                            openDiscrepancies: number;
+                            openQuestionsCount: number;
+                            earliestQuestionDueAt?: string | null;
+                        }[];
+                    };
+                };
+            };
+        };
+    };
+    CareEpisodesController_createEpisode_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ClinicianEpisodeCreateDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        episodeId: string;
+                        patientLinkId: string;
+                        encounterRef: string;
+                        pathway: string;
+                        status: string;
+                        inviteCode?: string | null;
+                    };
+                };
+            };
+        };
+    };
+    CareEpisodesController_searchPatients_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PatientSearchDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        results: {
+                            episodeId: string;
+                            externalPatientRef: string;
+                            encounterRef: string;
+                            pathway: string;
+                            status: string;
+                            startedAt: string;
+                        }[];
+                    };
+                };
+            };
+        };
+    };
+    CareEpisodesController_confirmIdentityGate_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["IdentityGateConfirmDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        episodeId: string;
+                        verificationState: string;
+                        verifiedAt: string;
+                    };
+                };
+            };
+        };
+    };
+    CareEpisodesController_closeEpisode_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        episodeId: string;
+                        status: string;
+                        closedAt: string;
+                    };
+                };
+            };
+        };
+    };
+    CarePlansController_getEpisodeCarePlan_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        hasPublishedPlan: boolean;
+                        episode: {
+                            episodeId: string;
+                            pathway: string;
+                            status: string;
+                            startedAt: string;
+                            facilityName: string;
+                            emergencyPhone: string;
+                            afterHoursRoute: string;
+                            accessMode: string;
+                        };
+                        currentVersion?: {
+                            id: string;
+                            versionNumber: number;
+                            reasonForVisitApproved: string;
+                            sourceRef: string;
+                            language: string;
+                            verificationState: string;
+                            authorName: string;
+                            authorRole: string;
+                            changeSummary: string;
+                            publishedAt: string;
+                            previousVersionNumber?: number | null;
+                            previousPublishedAt?: string | null;
+                        } | null;
+                        instructions: {
+                            id: string;
+                            category: string;
+                            approvedText: string;
+                            sourceRef: string;
+                            verificationState: string;
+                            displayOrder: number;
+                        }[];
+                        warningSigns: {
+                            id: string;
+                            approvedText: string;
+                            actionText: string;
+                            contactRoute: string;
+                            displayOrder: number;
+                        }[];
+                        followUps: {
+                            id: string;
+                            providerRef: string;
+                            locationText: string;
+                            appointmentAt?: string | null;
+                            bookingStatus: string;
+                            contactInstructions: string;
+                            sourceRef: string;
+                        }[];
+                        diff?: {
+                            reasonChanged: boolean;
+                            instructionsAdded: number;
+                            instructionsRemoved: number;
+                            warningSignsChanged: boolean;
+                            summaryText: string;
+                        } | null;
+                        currentAcknowledgement?: {
+                            id: string;
+                            planVersionId: string;
+                            versionNumber: number;
+                            status: string;
+                            note?: string | null;
+                            acknowledgedAt: string;
+                        } | null;
+                        previousAcknowledgement?: {
+                            id: string;
+                            planVersionId: string;
+                            versionNumber: number;
+                            status: string;
+                            note?: string | null;
+                            acknowledgedAt: string;
+                        } | null;
+                    };
+                };
+            };
+        };
+    };
+    CarePlansController_getVersionDiff_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        hasDiff: boolean;
+                        currentVersionNumber?: number | null;
+                        previousVersionNumber?: number | null;
+                        diff?: {
+                            summaryText?: string;
+                            reasonChanged?: boolean;
+                            instructionsAdded?: number;
+                            instructionsRemoved?: number;
+                            warningSignsChanged?: boolean;
+                        } | null;
+                    };
+                };
+            };
+        };
+    };
+    CarePlansController_acknowledgePlan_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PatientAcknowledgementDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: string;
+                        episodeId: string;
+                        planVersionId: string;
+                        status: string;
+                        note?: string | null;
+                        acknowledgedAt: string;
+                    };
+                };
+            };
+        };
+    };
+    CarePlansController_listPlansForStaff_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        planId?: string | null;
+                        versions: {
+                            id: string;
+                            versionNumber: number;
+                            reasonForVisitApproved: string;
+                            sourceRef: string;
+                            language: string;
+                            verificationState: string;
+                            authorName: string;
+                            reviewerName?: string | null;
+                            changeSummary?: string | null;
+                            publishedAt?: string | null;
+                            createdAt: string;
+                            instructions: {
+                                id: string;
+                                category: string;
+                                approvedText: string;
+                                sourceRef: string;
+                                displayOrder: number;
+                            }[];
+                            warningSigns: {
+                                id: string;
+                                approvedText: string;
+                                actionText: string;
+                                contactRoute: string;
+                                displayOrder: number;
+                            }[];
+                            followUps: {
+                                id: string;
+                                providerRef: string;
+                                locationText: string;
+                                appointmentAt?: string | null;
+                                bookingStatus: string;
+                                contactInstructions: string;
+                                sourceRef: string;
+                            }[];
+                            acknowledgements: {
+                                id: string;
+                                status: string;
+                                note?: string | null;
+                                acknowledgedAt: string;
+                            }[];
+                        }[];
+                    };
+                };
+            };
+        };
+    };
+    CarePlansController_savePlanDraft_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CarePlanDraftCreateDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        planId: string;
+                        draftVersionId: string;
+                        versionNumber: number;
+                        verificationState: string;
+                    };
+                };
+            };
+        };
+    };
+    CarePlansController_submitReview_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                draftId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        draftVersionId: string;
+                        versionNumber: number;
+                        verificationState: string;
+                    };
+                };
+            };
+        };
+    };
+    CarePlansController_publishDraft_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                draftId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        planVersionId: string;
+                        episodeId: string;
+                        versionNumber: number;
+                        verificationState: string;
+                        publishedAt: string;
+                    };
+                };
+            };
+        };
+    };
+    MedicationReconciliationController_listEpisodeMedications_v1: {
+        parameters: {
+            query?: {
+                versionId?: string;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        planVersionId?: string | null;
+                        versionNumber?: number | null;
+                        statements: {
+                            id: string;
+                            listBucket: string;
+                            reconciliationAction?: string | null;
+                            rawSourceText: string;
+                            structuredFields: {
+                                name: string;
+                                strength?: string;
+                                dose?: string;
+                                route?: string;
+                                frequency?: string;
+                                duration?: string;
+                            };
+                            verificationState: string;
+                            verifierName?: string | null;
+                            verifierRole?: string | null;
+                            verifiedAt?: string | null;
+                            createdAt: string;
+                        }[];
+                        discrepancies: {
+                            id: string;
+                            homeStatementId?: string | null;
+                            dischargeStatementId?: string | null;
+                            discrepancyType: string;
+                            resolutionState: string;
+                            resolutionNote?: string | null;
+                            resolvedAt?: string | null;
+                        }[];
+                    };
+                };
+            };
+        };
+    };
+    MedicationReconciliationController_reportIssue_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                medId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MedicationReportIssueDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        reported: boolean;
+                        questionId: string;
+                        status: string;
+                    };
+                };
+            };
+        };
+    };
+    MedicationReconciliationController_addMedicationToDraft_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                versionId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MedicationStatementInputDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: string;
+                        listBucket: string;
+                        verificationState: string;
+                    };
+                };
+            };
+        };
+    };
+    MedicationReconciliationController_verifyMedication_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                medId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: string;
+                        verificationState: string;
+                        verifiedAt: string;
+                    };
+                };
+            };
+        };
+    };
+    MedicationReconciliationController_resolveDiscrepancy_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                discrepancyId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MedicationDiscrepancyResolveDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: string;
+                        resolutionState: string;
+                        resolvedAt: string;
+                    };
+                };
+            };
+        };
+    };
+    TasksQuestionsController_listEpisodeTasks_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        tasks: {
+                            id: string;
+                            title: string;
+                            description?: string | null;
+                            ownerType: string;
+                            status: string;
+                            dueAt?: string | null;
+                            completedAt?: string | null;
+                            createdAt: string;
+                        }[];
+                        questions: {
+                            id: string;
+                            category: string;
+                            messageText: string;
+                            status: string;
+                            responseText?: string | null;
+                            responseDueAt: string;
+                            respondedAt?: string | null;
+                            createdAt: string;
+                        }[];
+                    };
+                };
+            };
+        };
+    };
+    TasksQuestionsController_completeTask_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: string;
+                        status: string;
+                        completedAt: string;
+                    };
+                };
+            };
+        };
+    };
+    TasksQuestionsController_submitQuestion_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["QuestionSubmissionDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: string;
+                        category: string;
+                        status: string;
+                        responseDueAt: string;
+                        createdAt: string;
+                    };
+                };
+            };
+        };
+    };
+    TasksQuestionsController_createTask_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TaskCreateDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: string;
+                        title: string;
+                        ownerType: string;
+                        status: string;
+                        dueAt?: string | null;
+                    };
+                };
+            };
+        };
+    };
+    TasksQuestionsController_verifyTask_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: string;
+                        status: string;
+                        completedAt: string;
+                    };
+                };
+            };
+        };
+    };
+    TasksQuestionsController_listFacilityQuestions_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        questions: {
+                            id: string;
+                            episodeId: string;
+                            externalPatientRef: string;
+                            identityVerificationState: string;
+                            encounterRef: string;
+                            pathway: string;
+                            category: string;
+                            messageText: string;
+                            queueId: string;
+                            priority: string;
+                            status: string;
+                            submittedByRole: string;
+                            assignedTeamId?: string | null;
+                            assignedTeamName?: string | null;
+                            assignedStaffId?: string | null;
+                            assignedStaffName?: string | null;
+                            assignedStaffRole?: string | null;
+                            internalNotes: {
+                                actorName: string;
+                                note: string;
+                                createdAt: string;
+                            }[];
+                            responseText?: string | null;
+                            respondedByName?: string | null;
+                            responseDueAt: string;
+                            respondedAt?: string | null;
+                            createdAt: string;
+                        }[];
+                    };
+                };
+            };
+        };
+    };
+    TasksQuestionsController_routeQuestion_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["QuestionRouteDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: string;
+                        status: string;
+                        priority: string;
+                        assignedTeamId?: string | null;
+                        assignedStaffId?: string | null;
+                        internalNotes: {
+                            actorName: string;
+                            note: string;
+                            createdAt: string;
+                        }[];
+                    };
+                };
+            };
+        };
+    };
+    TasksQuestionsController_addInternalNote_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["QuestionInternalNoteDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: string;
+                        internalNotes: {
+                            actorName: string;
+                            note: string;
+                            createdAt: string;
+                        }[];
+                    };
+                };
+            };
+        };
+    };
+    TasksQuestionsController_respondQuestion_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["QuestionRespondDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: string;
+                        status: string;
+                        respondedAt: string;
+                    };
+                };
+            };
+        };
+    };
+    DocumentsController_listDocuments_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        documents: {
+                            id: string;
+                            title: string;
+                            mimeType: string;
+                            sha256Checksum: string;
+                            clamavStatus: string;
+                            createdAt: string;
+                        }[];
+                    };
+                };
+            };
+        };
+    };
+    DocumentsController_getDocument_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                docId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: string;
+                        title: string;
+                        mimeType: string;
+                        sha256Checksum: string;
+                        clamavStatus: string;
+                        contentText: string;
+                        createdAt: string;
+                    };
+                };
+            };
+        };
+    };
+    DocumentsController_registerDocument_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DocumentRegisterDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: string;
+                        title: string;
+                        sha256Checksum: string;
+                        clamavStatus: string;
+                        createdAt: string;
                     };
                 };
             };

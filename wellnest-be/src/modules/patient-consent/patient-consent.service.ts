@@ -30,6 +30,32 @@ export class PatientConsentService {
     private readonly audit: AuditLedgerService,
   ) {}
 
+  async previewClinicInvite(inviteCode: string) {
+    const tokenHash = sha256Hex(inviteCode.trim().toUpperCase());
+    const [row] = await this.database.db
+      .select({
+        facilityName: facilities.name,
+        pathway: invitationTokens.pathway,
+        expiresAt: invitationTokens.expiresAt,
+        consumedAt: invitationTokens.consumedAt,
+      })
+      .from(invitationTokens)
+      .innerJoin(facilities, eq(invitationTokens.facilityId, facilities.id))
+      .where(eq(invitationTokens.tokenHash, tokenHash))
+      .limit(1);
+
+    if (!row) {
+      throw new NotFoundException('Invitation code not found.');
+    }
+
+    return {
+      facilityName: row.facilityName,
+      pathway: row.pathway,
+      valid: row.consumedAt === null && row.expiresAt.getTime() > Date.now(),
+      expiresAt: row.expiresAt.toISOString(),
+    };
+  }
+
   async acceptClinicInvite(params: {
     userId: string;
     dto: InviteAcceptDto;
@@ -56,8 +82,29 @@ export class PatientConsentService {
       throw new ForbiddenException('Invitation locked due to too many failed verifications.');
     }
 
-    const expectedHash = sha256Hex(params.dto.verificationValue.trim());
-    if (expectedHash !== invite.verificationHash) {
+    const method = params.dto.verificationMethod ?? 'DOB';
+    const rawValue = params.dto.verificationValue.trim();
+    let verified = false;
+
+    if (method === 'ENCOUNTER_LAST4') {
+      const [episodeRow] = await this.database.runInTenantTransaction(
+        { facilityId: invite.facilityId, actorId: params.userId },
+        async (tx) =>
+          tx
+            .select({ encounterRef: careEpisodes.encounterRef })
+            .from(careEpisodes)
+            .where(eq(careEpisodes.id, invite.episodeId))
+            .limit(1),
+      );
+      if (episodeRow && rawValue.length === 4) {
+        verified =
+          episodeRow.encounterRef.slice(-4).toUpperCase() === rawValue.toUpperCase();
+      }
+    } else {
+      verified = sha256Hex(rawValue) === invite.verificationHash;
+    }
+
+    if (!verified) {
       await this.database.db
         .update(invitationTokens)
         .set({ failedAttempts: invite.failedAttempts + 1 })

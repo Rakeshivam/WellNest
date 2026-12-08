@@ -1,89 +1,126 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
-import { LogOut } from 'lucide-react';
+import { CaregiverAccessTab } from '@/components/patient/CaregiverAccessTab';
+import { CarePlanTab } from '@/components/patient/CarePlanTab';
+import { HomeOverviewTab } from '@/components/patient/HomeOverviewTab';
+import { MedicationsTab } from '@/components/patient/MedicationsTab';
+import {
+  PatientPortalShell,
+  type EpisodeOption,
+  type PatientPortalTabId,
+} from '@/components/patient/PatientPortalShell';
+import { TasksFollowUpsTab } from '@/components/patient/TasksFollowUpsTab';
 import { useAuth } from '@/components/providers/AuthProvider';
-import { CaregiverAccessWorkspace } from '@/components/patient/CaregiverAccessWorkspace';
-import { HospitalPlansWorkspace } from '@/components/patient/HospitalPlansWorkspace';
-import { PersonalRoutineWorkspace } from '@/components/patient/PersonalRoutineWorkspace';
-import { Button } from '@/components/ui/Button';
-import { Card, CardTitle } from '@/components/ui/Card';
+import { useMyEpisodesQuery, useSharedEpisodesQuery } from '@/lib/patient-portal-queries';
 
-type PortalTab = 'PERSONAL' | 'HOSPITAL' | 'CAREGIVERS';
-
-export default function PatientWorkspacePage() {
+export default function PatientPortalPage() {
   const { session, isReady, logout } = useAuth();
-  const [tab, setTab] = useState<PortalTab>('PERSONAL');
+  const [activeTab, setActiveTab] = useState<PatientPortalTabId>('HOME');
+  const [selectedEpisodeId, setSelectedEpisodeId] = useState<string | null>(null);
+
+  const isPatientUser = Boolean(session && session.actor.kind !== 'STAFF');
+  const myEpisodesQuery = useMyEpisodesQuery(isPatientUser);
+  const sharedEpisodesQuery = useSharedEpisodesQuery(isPatientUser);
+
+  const episodes = useMemo<EpisodeOption[]>(() => {
+    const owned = (myEpisodesQuery.data ?? []).map((e) => ({
+      episodeId: e.episodeId,
+      label: `${e.facilityName} · ${e.pathway}`,
+      badge: 'Patient',
+      emergencyPhone: e.emergencyPhone,
+    }));
+    const shared = (sharedEpisodesQuery.data ?? []).map((e) => ({
+      episodeId: e.episodeId,
+      label: `${e.facilityName} · ${e.pathway}`,
+      badge: 'Caregiver',
+      emergencyPhone: e.emergencyPhone,
+    }));
+
+    const seen = new Set<string>();
+    const combined: EpisodeOption[] = [];
+    for (const item of [...owned, ...shared]) {
+      if (!seen.has(item.episodeId)) {
+        seen.add(item.episodeId);
+        combined.push(item);
+      }
+    }
+    return combined;
+  }, [myEpisodesQuery.data, sharedEpisodesQuery.data]);
+
+  useEffect(() => {
+    if (episodes.length > 0 && !selectedEpisodeId) {
+      setSelectedEpisodeId(episodes[0]!.episodeId);
+    }
+  }, [episodes, selectedEpisodeId]);
 
   if (!isReady) {
-    return <p className="text-sm text-slate-500">Loading Wellnest session...</p>;
-  }
-
-  if (!session || session.actor.kind === 'STAFF') {
     return (
-      <Card className="space-y-4">
-        <CardTitle>Sign in or Create Your Personal Account</CardTitle>
-        <p className="text-sm text-slate-600">
-          Create a personal Wellnest account to save your daily care routine &amp; medicine
-          reminders, or sign in to accept a hospital discharge invite.
-        </p>
-        <Link
-          href="/login"
-          className="inline-flex min-h-[44px] items-center justify-center rounded-lg bg-[#0F4C5C] px-4 py-2 text-sm font-semibold text-white hover:bg-[#0B3A47]"
-        >
-          Go to Sign Up / Login
-        </Link>
-      </Card>
+      <div className="flex min-h-screen items-center justify-center bg-[#F8FAFC] text-sm text-[#526570]">
+        Loading Wellnest portal...
+      </div>
     );
   }
 
-  return (
-    <div className="space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white p-4">
-        <div>
-          <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
-            Signed in as
+  if (!isPatientUser || !session) {
+    return (
+      <main className="mx-auto flex min-h-screen max-w-xl flex-col justify-center gap-4 px-5 py-12">
+        <div className="space-y-4 rounded-[16px] border border-[#DCE5E9] bg-white p-7 shadow-xs">
+          <h1 className="font-heading text-2xl font-bold text-[#0F4C5C]">
+            Sign in to access your Wellnest portal
+          </h1>
+          <p className="text-sm text-[#526570]">
+            Manage your personal recovery routines &amp; medication reminders, or link your
+            hospital discharge invite code.
           </p>
-          <p className="text-base font-bold text-slate-900">{session.actor.fullName}</p>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2">
-          {(
-            [
-              { id: 'PERSONAL', label: 'My Personal Routine' },
-              { id: 'HOSPITAL', label: 'Hospital Plans & Consent' },
-              { id: 'CAREGIVERS', label: 'Caregiver Access' },
-            ] as const
-          ).map((item) => (
-            <button
-              key={item.id}
-              type="button"
-              onClick={() => setTab(item.id)}
-              className={`min-h-[40px] rounded-lg px-3.5 py-2 text-xs font-semibold transition ${
-                tab === item.id
-                  ? 'bg-[#0F4C5C] text-white'
-                  : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
-              }`}
+          <div className="flex flex-wrap gap-3">
+            <Link
+              href="/login"
+              className="inline-flex min-h-[44px] items-center justify-center rounded-[10px] bg-[#0F766E] px-5 text-sm font-semibold text-white hover:bg-[#0B5D56]"
             >
-              {item.label}
-            </button>
-          ))}
-
-          <Button
-            variant="outline"
-            onClick={() => void logout()}
-            className="min-h-[40px] gap-1.5 px-3 py-2 text-xs"
-          >
-            <LogOut className="h-3.5 w-3.5" />
-            Sign Out
-          </Button>
+              Patient &amp; Caregiver Sign In
+            </Link>
+            <Link
+              href="/invite"
+              className="inline-flex min-h-[44px] items-center justify-center rounded-[10px] border border-[#71868F] bg-white px-5 text-sm font-semibold text-[#0F4C5C]"
+            >
+              Have a Clinic Invite?
+            </Link>
+          </div>
         </div>
-      </div>
+      </main>
+    );
+  }
 
-      {tab === 'PERSONAL' && <PersonalRoutineWorkspace />}
-      {tab === 'HOSPITAL' && <HospitalPlansWorkspace />}
-      {tab === 'CAREGIVERS' && <CaregiverAccessWorkspace />}
-    </div>
+  const firstName = session.actor.fullName.split(' ')[0] || 'there';
+  const emergencyPhone =
+    myEpisodesQuery.data?.find((e) => e.episodeId === selectedEpisodeId)?.emergencyPhone ??
+    sharedEpisodesQuery.data?.find((e) => e.episodeId === selectedEpisodeId)?.emergencyPhone ??
+    '108';
+
+  return (
+    <PatientPortalShell
+      activeTab={activeTab}
+      onSelectTab={setActiveTab}
+      actorName={session.actor.fullName}
+      emergencyPhone={emergencyPhone}
+      episodes={episodes}
+      selectedEpisodeId={selectedEpisodeId}
+      onSelectEpisode={setSelectedEpisodeId}
+      onLogout={logout}
+    >
+      {activeTab === 'HOME' && (
+        <HomeOverviewTab
+          firstName={firstName}
+          selectedEpisodeId={selectedEpisodeId}
+          onNavigateTab={setActiveTab}
+        />
+      )}
+      {activeTab === 'CARE_PLAN' && <CarePlanTab selectedEpisodeId={selectedEpisodeId} />}
+      {activeTab === 'MEDICATIONS' && <MedicationsTab selectedEpisodeId={selectedEpisodeId} />}
+      {activeTab === 'TASKS' && <TasksFollowUpsTab selectedEpisodeId={selectedEpisodeId} />}
+      {activeTab === 'CAREGIVERS' && <CaregiverAccessTab />}
+    </PatientPortalShell>
   );
 }

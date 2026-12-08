@@ -1,12 +1,12 @@
-import { PhoneCall } from 'lucide-react';
+import { AlertTriangle, Phone } from 'lucide-react';
 
 export interface EmergencyNoticeBannerProps {
   facilityEmergencyNumber?: string;
 }
 
 /**
- * Always-visible urgent safety notice preventing reliance on asynchronous app
- * replies during medical emergencies.
+ * Persistent top safety banner aligned with Figma `wellnest_patient_web` (`78:3` / `78:15`).
+ * Prevents patients from relying on asynchronous portal messages during medical emergencies.
  */
 export function EmergencyNoticeBanner({
   facilityEmergencyNumber = '108',
@@ -14,22 +14,24 @@ export function EmergencyNoticeBanner({
   return (
     <aside
       role="alert"
-      className="flex flex-col gap-2 rounded-xl border-l-4 border-red-600 bg-red-50 p-4 text-red-950 sm:flex-row sm:items-center sm:justify-between"
+      className="border-b border-[#E6ACB6] bg-[#FFF5F6] px-4 py-3.5 text-[#9F2940] sm:px-8 lg:px-16"
     >
-      <div>
-        <p className="text-sm font-bold">Urgent medical symptoms? Do not wait for an app reply.</p>
-        <p className="text-sm text-red-900">
-          For chest pain, severe bleeding, trouble breathing, or worsening red-flag symptoms, call
-          emergency services or your care team immediately.
-        </p>
+      <div className="mx-auto flex max-w-[1248px] flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex items-start gap-3">
+          <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-[#9F2940]" aria-hidden="true" />
+          <p className="text-[15px] font-semibold leading-snug text-[#9F2940]">
+            Experiencing chest pain, bleeding, or urgent symptoms? Do not wait for an app reply
+          </p>
+        </div>
+
+        <a
+          href={`tel:${facilityEmergencyNumber}`}
+          className="inline-flex min-h-[44px] shrink-0 items-center justify-center gap-2 rounded-[8px] border border-[#9F2940] bg-[#9F2940] px-4 py-2.5 text-[15px] font-semibold text-white transition-colors hover:bg-[#842034]"
+        >
+          <Phone className="h-4 w-4 shrink-0" aria-hidden="true" />
+          <span>Call Emergency / Clinic ({facilityEmergencyNumber})</span>
+        </a>
       </div>
-      <a
-        href={`tel:${facilityEmergencyNumber}`}
-        className="inline-flex min-h-[44px] shrink-0 items-center justify-center gap-2 rounded-lg bg-red-700 px-4 py-2 text-sm font-semibold text-white hover:bg-red-800"
-      >
-        <PhoneCall className="h-4 w-4" aria-hidden="true" />
-        <span>Call {facilityEmergencyNumber}</span>
-      </a>
     </aside>
   );
 }

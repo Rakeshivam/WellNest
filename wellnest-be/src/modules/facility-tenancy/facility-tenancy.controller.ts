@@ -4,7 +4,11 @@ import { CurrentActor } from '../../common/decorators/current-actor.decorator';
 import { Public, RequirePolicy } from '../../common/decorators/policy.decorator';
 import { RequestId } from '../../common/decorators/request-id.decorator';
 import type { AuthenticatedActor } from '../../common/guards/policy.guard';
-import { CreatePatientInviteDto, FacilityTenancyService } from './facility-tenancy.service';
+import {
+  CreatePatientInviteDto,
+  FacilityTenancyService,
+  HospitalPilotRequestDto,
+} from './facility-tenancy.service';
 
 @ApiTags('Facilities & Staff')
 @Controller()
@@ -29,6 +33,25 @@ export class FacilityTenancyController {
   })
   getPublicInfo(@Param('slug') slug: string) {
     return this.facilityService.getPublicInfo(slug);
+  }
+
+  @Public()
+  @Post('pilot-requests')
+  @ApiOperation({ summary: 'Submit a hospital discharge pilot inquiry' })
+  @ApiOkResponse({
+    schema: {
+      type: 'object',
+      required: ['submitted', 'requestId', 'hospitalName', 'pathway'],
+      properties: {
+        submitted: { type: 'boolean' },
+        requestId: { type: 'string' },
+        hospitalName: { type: 'string' },
+        pathway: { type: 'string' },
+      },
+    },
+  })
+  submitPilotRequest(@Body() dto: HospitalPilotRequestDto) {
+    return this.facilityService.submitPilotRequest(dto);
   }
 
   @ApiBearerAuth()

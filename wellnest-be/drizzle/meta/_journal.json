@@ -15,6 +15,20 @@
       "when": 1796724362113,
       "tag": "0001_nifty_psynapse",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796729403121,
+      "tag": "0002_wandering_ghost_rider",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1796737194908,
+      "tag": "0003_boring_saracen",
+      "breakpoints": true
     }
   ]
 }

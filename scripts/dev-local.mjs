@@ -117,7 +117,20 @@ function ensurePackagesBuilt() {
 }
 
 async function main() {
+  if (process.argv.includes('--db-stop')) {
+    const pgDataDir = path.join(rootDir, '.pgdata');
+    const res = spawnSync(PG_CTL, ['-D', pgDataDir, 'stop', '-m', 'fast'], {
+      cwd: rootDir,
+      stdio: 'inherit',
+    });
+    process.exit(res.status ?? 0);
+  }
+
   await ensurePostgres();
+  if (process.argv.includes('--db-only')) {
+    return;
+  }
+
   await ensureRedis();
   ensurePackagesBuilt();
 

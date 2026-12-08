@@ -1,12 +1,14 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { eq } from 'drizzle-orm';
 import { createZodDto } from 'nestjs-zod';
 import { z } from 'zod';
+import { hospitalPilotRequestSchema } from '@wellnest/validation';
 import { generateOpaqueToken, sha256Hex } from '../../common/security/crypto.util';
 import { DatabaseService } from '../../database/database.service';
 import {
   careEpisodes,
   facilities,
+  hospitalPilotRequests,
   invitationTokens,
   patientLinks,
 } from '../../database/schema';
@@ -20,6 +22,7 @@ export const createPatientInviteSchema = z.object({
 });
 
 export class CreatePatientInviteDto extends createZodDto(createPatientInviteSchema) {}
+export class HospitalPilotRequestDto extends createZodDto(hospitalPilotRequestSchema) {}
 
 @Injectable()
 export class FacilityTenancyService {
@@ -109,5 +112,29 @@ export class FacilityTenancyService {
     });
 
     return result;
+  }
+
+  async submitPilotRequest(dto: HospitalPilotRequestDto) {
+    if (!dto.safetyLeadWorkEmail.includes('.')) {
+      throw new BadRequestException('Please provide a valid hospital work email address.');
+    }
+
+    const [created] = await this.database.db
+      .insert(hospitalPilotRequests)
+      .values({
+        hospitalName: dto.hospitalName.trim(),
+        pathway: dto.pathway.trim(),
+        safetyLeadName: dto.safetyLeadName.trim(),
+        safetyLeadWorkEmail: dto.safetyLeadWorkEmail.trim().toLowerCase(),
+        status: 'NEW',
+      })
+      .returning();
+
+    return {
+      submitted: true,
+      requestId: created!.id,
+      hospitalName: created!.hospitalName,
+      pathway: created!.pathway,
+    };
   }
 }

@@ -1,14 +1,18 @@
 import { z } from 'zod';
 import {
+  BREAK_GLASS_REASON_CODES,
   CAREGIVER_SCOPES,
   CONSENT_PURPOSES,
+  FOLLOW_UP_BOOKING_STATUSES,
   INSTRUCTION_CATEGORIES,
+  INVITE_VERIFICATION_METHODS,
   MEAL_TIMINGS,
   MEDICATION_BUCKETS,
   MEDICATION_RECON_ACTIONS,
   OTP_CHANNELS,
   PATIENT_ACK_STATUSES,
   QUESTION_CATEGORIES,
+  QUESTION_PRIORITIES,
   ROUTINE_KINDS,
   ROUTINE_LOG_STATUSES,
   TASK_OWNER_TYPES,
@@ -35,12 +39,23 @@ export const warningSignInputSchema = z.object({
   displayOrder: z.number().int().min(0).max(200),
 });
 
+export const followUpInputSchema = z.object({
+  providerRef: z.string().trim().min(2).max(200),
+  locationText: z.string().trim().min(2).max(400),
+  appointmentAt: z.string().datetime().nullable().optional(),
+  bookingStatus: z.enum(FOLLOW_UP_BOOKING_STATUSES).default('CONFIRMED'),
+  contactInstructions: z.string().trim().min(2).max(500),
+  sourceRef: z.string().trim().min(1).max(300),
+});
+
 export const carePlanDraftCreateSchema = z.object({
   reasonForVisitApproved: z.string().trim().min(3).max(1000),
   sourceRef: z.string().trim().min(1).max(500),
   language: z.string().trim().min(2).max(16).default('en'),
+  changeSummary: z.string().trim().max(1000).optional(),
   instructions: z.array(instructionInputSchema).min(1).max(100),
   warningSigns: z.array(warningSignInputSchema).min(1).max(50),
+  followUps: z.array(followUpInputSchema).max(20).optional(),
 });
 
 export const medicationStructuredFieldsSchema = z.object({
@@ -128,6 +143,7 @@ export const staffLoginSchema = z.object({
 
 export const inviteAcceptSchema = z.object({
   inviteCode: z.string().trim().min(6).max(64),
+  verificationMethod: z.enum(INVITE_VERIFICATION_METHODS).default('DOB'),
   verificationValue: z.string().trim().min(2).max(64),
   consents: z.array(consentUpdateSchema).min(1),
 });
@@ -162,5 +178,75 @@ export const personalRoutineLogSchema = z.object({
   status: z.enum(ROUTINE_LOG_STATUSES),
   scheduledForIso: z.string().datetime(),
   snoozeMinutes: z.number().int().min(5).max(120).optional(),
+});
+
+export const clinicianEpisodeCreateSchema = z.object({
+  externalPatientRef: z.string().trim().min(2).max(100),
+  encounterRef: z.string().trim().min(2).max(100),
+  pathway: z.string().trim().min(2).max(120).default('Adult Elective Surgery Discharge'),
+  verificationDob: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Use YYYY-MM-DD DOB format'),
+  issueInvite: z.boolean().default(true),
+});
+
+export const patientSearchSchema = z.object({
+  query: z.string().trim().min(1).max(120),
+});
+
+export const medicationReportIssueSchema = z.object({
+  note: z.string().trim().min(5).max(2000),
+});
+
+export const medicationDiscrepancyResolveSchema = z.object({
+  reconciliationAction: z.enum(MEDICATION_RECON_ACTIONS),
+  resolutionNote: z.string().trim().min(3).max(1000),
+});
+
+export const questionRespondSchema = z.object({
+  responseText: z.string().trim().min(3).max(3000),
+  closeQuestion: z.boolean().default(true),
+});
+
+export const documentRegisterSchema = z.object({
+  title: z.string().trim().min(2).max(160),
+  mimeType: z.enum(['application/pdf', 'text/plain']).default('application/pdf'),
+  contentText: z.string().trim().min(5).max(50000),
+});
+
+export const hospitalPilotRequestSchema = z.object({
+  hospitalName: z.string().trim().min(2).max(160),
+  pathway: z.string().trim().min(2).max(120),
+  safetyLeadName: z.string().trim().min(2).max(120),
+  safetyLeadWorkEmail: z.string().trim().email(),
+});
+
+export const identityGateConfirmSchema = z.object({
+  confirmedIdentifier: z.string().trim().min(2).max(100),
+  verificationDob: z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/, 'Use YYYY-MM-DD DOB format')
+    .optional(),
+});
+
+export const questionRouteSchema = z.object({
+  assignedTeamId: z.string().uuid().optional(),
+  assignedStaffId: z.string().uuid().optional(),
+  priority: z.enum(QUESTION_PRIORITIES).optional(),
+  escalate: z.boolean().default(false),
+  note: z.string().trim().max(1000).optional(),
+});
+
+export const questionInternalNoteSchema = z.object({
+  note: z.string().trim().min(2).max(1000),
+});
+
+export const breakGlassCreateSchema = z.object({
+  episodeId: z.string().uuid(),
+  reasonCode: z.enum(BREAK_GLASS_REASON_CODES),
+  justification: z.string().trim().min(8).max(1000),
+  durationMinutes: z.number().int().min(5).max(120).default(15),
+});
+
+export const breakGlassReviewSchema = z.object({
+  reviewNote: z.string().trim().min(3).max(500).optional(),
 });
 

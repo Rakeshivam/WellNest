@@ -1,5 +1,11 @@
 @import "tailwindcss";
 
+@theme inline {
+  --font-sans: "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-heading: "Plus Jakarta Sans", "Inter", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+
 :root {
   --wellnest-primary: #0f4c5c;
   --wellnest-accent: #0f766e;
@@ -10,6 +16,68 @@
 body {
   background-color: var(--wellnest-canvas);
   color: var(--wellnest-text);
-  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-  line-height: 1.55;
+  font-family: var(--font-sans);
+  line-height: 1.5;
+}
+
+h1,
+h2,
+h3,
+h4,
+.font-heading {
+  font-family: var(--font-heading);
+}
+
+@keyframes wellnest-confirmed-pulse {
+  0%,
+  33.3%,
+  66.7%,
+  100% {
+    opacity: 1;
+  }
+  16.7%,
+  50%,
+  83.3% {
+    opacity: 0.62;
+  }
+}
+
+@keyframes wellnest-care-progress {
+  0% {
+    width: 12%;
+  }
+  27.27%,
+  100% {
+    width: 69%;
+  }
+}
+
+@keyframes wellnest-timeline-progress {
+  0% {
+    width: 12%;
+  }
+  27.27%,
+  100% {
+    width: 68%;
+  }
+}
+
+.animate-wellnest-pulse {
+  animation: wellnest-confirmed-pulse 6.6s ease-in-out infinite;
+}
+
+.animate-wellnest-progress {
+  animation: wellnest-care-progress 6.6s ease-in-out infinite;
+}
+
+.animate-wellnest-timeline {
+  animation: wellnest-timeline-progress 6.6s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-wellnest-pulse,
+  .animate-wellnest-progress,
+  .animate-wellnest-timeline {
+    animation: none;
+  }
 }
