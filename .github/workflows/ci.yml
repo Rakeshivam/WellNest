@@ -1,0 +1,46 @@
+name: Wellnest CI
+
+on:
+  pull_request:
+  push:
+    branches: [dev, prod]
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: Lint, Typecheck, Test & Contract Check
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "pnpm"
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build shared packages & apps
+        run: pnpm build
+
+      - name: Lint & boundary checks
+        run: pnpm lint
+
+      - name: Typecheck
+        run: pnpm typecheck
+
+      - name: Unit & clinical policy tests
+        run: pnpm test
+
+      - name: Verify OpenAPI contracts are up to date
+        run: |
+          pnpm contracts:generate
+          git diff --exit-code packages/contracts/openapi.json packages/contracts/src/schema.d.ts

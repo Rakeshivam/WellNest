@@ -1,0 +1,46 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: wellnest-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: wellnest_dev
+      POSTGRES_USER: wellnest_owner
+      POSTGRES_PASSWORD: wellnest_dev_password
+    ports:
+      - "5432:5432"
+    volumes:
+      - wellnest_pgdata:/var/lib/postgresql/data
+      - ./wellnest-be/drizzle/sql/init-roles.sql:/docker-entrypoint-initdb.d/01-init-roles.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U wellnest_owner -d wellnest_dev"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    container_name: wellnest-redis
+    restart: unless-stopped
+    command: ["redis-server", "--requirepass", "wellnest_redis_dev", "--appendonly", "yes"]
+    ports:
+      - "6379:6379"
+    volumes:
+      - wellnest_redisdata:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "-a", "wellnest_redis_dev", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  mailpit:
+    image: axllent/mailpit:latest
+    container_name: wellnest-mailpit
+    restart: unless-stopped
+    ports:
+      - "1025:1025"
+      - "8025:8025"
+
+volumes:
+  wellnest_pgdata:
+  wellnest_redisdata:

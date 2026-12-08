@@ -1,0 +1,12 @@
+packages:
+  - "wellnest-be"
+  - "wellnest-fe"
+  - "wellnest-mobile"
+  - "packages/*"
+
+allowBuilds:
+  "@scarf/scarf": false
+  "@tailwindcss/oxide": true
+  esbuild: true
+  msgpackr-extract: true
+  unrs-resolver: true

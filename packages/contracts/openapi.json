@@ -1,0 +1,1951 @@
+{
+  "openapi": "3.0.0",
+  "paths": {
+    "/v1/health/live": {
+      "get": {
+        "operationId": "HealthController_live_v1",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "status",
+                    "service",
+                    "timestamp"
+                  ],
+                  "properties": {
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "ok"
+                      ]
+                    },
+                    "service": {
+                      "type": "string"
+                    },
+                    "timestamp": {
+                      "type": "string",
+                      "format": "date-time"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "summary": "Liveness probe",
+        "tags": [
+          "Health"
+        ]
+      }
+    },
+    "/v1/health/ready": {
+      "get": {
+        "operationId": "HealthController_ready_v1",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "status",
+                    "checks",
+                    "timestamp"
+                  ],
+                  "properties": {
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "ready",
+                        "degraded"
+                      ]
+                    },
+                    "checks": {
+                      "type": "object",
+                      "required": [
+                        "database",
+                        "redis"
+                      ],
+                      "properties": {
+                        "database": {
+                          "type": "string",
+                          "enum": [
+                            "up",
+                            "down"
+                          ]
+                        },
+                        "redis": {
+                          "type": "string",
+                          "enum": [
+                            "up",
+                            "down"
+                          ]
+                        }
+                      }
+                    },
+                    "timestamp": {
+                      "type": "string",
+                      "format": "date-time"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "summary": "Readiness probe checking PostgreSQL and Redis connectivity",
+        "tags": [
+          "Health"
+        ]
+      }
+    },
+    "/v1/auth/otp/request": {
+      "post": {
+        "operationId": "IdentityAuthController_requestOtp_v1",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OtpRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "sent",
+                    "channel",
+                    "expiresInSeconds"
+                  ],
+                  "properties": {
+                    "sent": {
+                      "type": "boolean"
+                    },
+                    "channel": {
+                      "type": "string",
+                      "enum": [
+                        "SMS",
+                        "EMAIL"
+                      ]
+                    },
+                    "expiresInSeconds": {
+                      "type": "number"
+                    },
+                    "devOtpPreview": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "summary": "Request passwordless OTP for self-signup or login",
+        "tags": [
+          "Auth"
+        ]
+      }
+    },
+    "/v1/auth/otp/verify": {
+      "post": {
+        "operationId": "IdentityAuthController_verifyOtp_v1",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OtpVerifyDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "accessToken",
+                    "refreshToken",
+                    "expiresInSeconds",
+                    "isNewAccount",
+                    "actor"
+                  ],
+                  "properties": {
+                    "accessToken": {
+                      "type": "string"
+                    },
+                    "refreshToken": {
+                      "type": "string"
+                    },
+                    "expiresInSeconds": {
+                      "type": "number"
+                    },
+                    "isNewAccount": {
+                      "type": "boolean"
+                    },
+                    "actor": {
+                      "type": "object",
+                      "required": [
+                        "id",
+                        "kind",
+                        "fullName"
+                      ],
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        },
+                        "kind": {
+                          "type": "string"
+                        },
+                        "fullName": {
+                          "type": "string"
+                        },
+                        "email": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "phone": {
+                          "type": "string",
+                          "nullable": true
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "summary": "Verify OTP and sign in or create a personal Wellnest account",
+        "tags": [
+          "Auth"
+        ]
+      }
+    },
+    "/v1/auth/staff/login": {
+      "post": {
+        "operationId": "IdentityAuthController_staffLogin_v1",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StaffLoginDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "accessToken",
+                    "refreshToken",
+                    "expiresInSeconds",
+                    "actor"
+                  ],
+                  "properties": {
+                    "accessToken": {
+                      "type": "string"
+                    },
+                    "refreshToken": {
+                      "type": "string"
+                    },
+                    "expiresInSeconds": {
+                      "type": "number"
+                    },
+                    "actor": {
+                      "type": "object",
+                      "required": [
+                        "id",
+                        "kind",
+                        "fullName",
+                        "staffRole",
+                        "facilityId",
+                        "facilityName",
+                        "mfaVerified"
+                      ],
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        },
+                        "kind": {
+                          "type": "string"
+                        },
+                        "fullName": {
+                          "type": "string"
+                        },
+                        "staffRole": {
+                          "type": "string"
+                        },
+                        "facilityId": {
+                          "type": "string"
+                        },
+                        "facilityName": {
+                          "type": "string"
+                        },
+                        "mfaVerified": {
+                          "type": "boolean"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "summary": "Authenticate hospital staff with mandatory TOTP MFA verification",
+        "tags": [
+          "Auth"
+        ]
+      }
+    },
+    "/v1/auth/refresh": {
+      "post": {
+        "operationId": "IdentityAuthController_refresh_v1",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RefreshTokenDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "accessToken",
+                    "refreshToken",
+                    "expiresInSeconds"
+                  ],
+                  "properties": {
+                    "accessToken": {
+                      "type": "string"
+                    },
+                    "refreshToken": {
+                      "type": "string"
+                    },
+                    "expiresInSeconds": {
+                      "type": "number"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "summary": "Rotate refresh token with reuse-detection",
+        "tags": [
+          "Auth"
+        ]
+      }
+    },
+    "/v1/auth/logout": {
+      "post": {
+        "operationId": "IdentityAuthController_logout_v1",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "loggedOut"
+                  ],
+                  "properties": {
+                    "loggedOut": {
+                      "type": "boolean"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Revoke current access & refresh session immediately",
+        "tags": [
+          "Auth"
+        ]
+      }
+    },
+    "/v1/auth/me": {
+      "get": {
+        "operationId": "IdentityAuthController_me_v1",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "id",
+                    "kind",
+                    "fullName",
+                    "mfaVerified"
+                  ],
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "kind": {
+                      "type": "string"
+                    },
+                    "fullName": {
+                      "type": "string"
+                    },
+                    "email": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "phone": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "staffRole": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "facilityId": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "facilityName": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "mfaVerified": {
+                      "type": "boolean"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Get authenticated Wellnest user or staff profile",
+        "tags": [
+          "Auth"
+        ]
+      }
+    },
+    "/v1/facilities/{slug}/public-info": {
+      "get": {
+        "operationId": "FacilityTenancyController_getPublicInfo_v1",
+        "parameters": [
+          {
+            "name": "slug",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "id",
+                    "name",
+                    "slug",
+                    "emergencyPhone",
+                    "afterHoursRoute"
+                  ],
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "slug": {
+                      "type": "string"
+                    },
+                    "emergencyPhone": {
+                      "type": "string"
+                    },
+                    "afterHoursRoute": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "summary": "Get facility emergency contact & after-hours routing info",
+        "tags": [
+          "Facilities & Staff"
+        ]
+      }
+    },
+    "/v1/clinician/invitations": {
+      "post": {
+        "operationId": "FacilityTenancyController_issueInvite_v1",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreatePatientInviteDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "inviteCode",
+                    "episodeId",
+                    "pathway"
+                  ],
+                  "properties": {
+                    "inviteCode": {
+                      "type": "string"
+                    },
+                    "episodeId": {
+                      "type": "string"
+                    },
+                    "pathway": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Issue a patient clinic invite code for an episode",
+        "tags": [
+          "Facilities & Staff"
+        ]
+      }
+    },
+    "/v1/invitations/accept": {
+      "post": {
+        "operationId": "PatientConsentController_acceptInvite_v1",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InviteAcceptDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "linked",
+                    "episodeId",
+                    "pathway",
+                    "status"
+                  ],
+                  "properties": {
+                    "linked": {
+                      "type": "boolean"
+                    },
+                    "episodeId": {
+                      "type": "string"
+                    },
+                    "pathway": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Accept a hospital discharge invite and link episode to account",
+        "tags": [
+          "Patient, Consent & Caregivers"
+        ]
+      }
+    },
+    "/v1/me/episodes": {
+      "get": {
+        "operationId": "PatientConsentController_listMyEpisodes_v1",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "episodes"
+                  ],
+                  "properties": {
+                    "episodes": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "episodeId",
+                          "facilityId",
+                          "facilityName",
+                          "emergencyPhone",
+                          "pathway",
+                          "status",
+                          "startedAt"
+                        ],
+                        "properties": {
+                          "episodeId": {
+                            "type": "string"
+                          },
+                          "facilityId": {
+                            "type": "string"
+                          },
+                          "facilityName": {
+                            "type": "string"
+                          },
+                          "emergencyPhone": {
+                            "type": "string"
+                          },
+                          "pathway": {
+                            "type": "string"
+                          },
+                          "status": {
+                            "type": "string"
+                          },
+                          "startedAt": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "List hospital care episodes linked to the authenticated user",
+        "tags": [
+          "Patient, Consent & Caregivers"
+        ]
+      }
+    },
+    "/v1/me/consents": {
+      "get": {
+        "operationId": "PatientConsentController_listConsents_v1",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "consents"
+                  ],
+                  "properties": {
+                    "consents": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "id",
+                          "purpose",
+                          "granted",
+                          "grantedAt"
+                        ],
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "purpose": {
+                            "type": "string"
+                          },
+                          "granted": {
+                            "type": "boolean"
+                          },
+                          "grantedAt": {
+                            "type": "string"
+                          },
+                          "revokedAt": {
+                            "type": "string",
+                            "nullable": true
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "List granular DPDP consent records",
+        "tags": [
+          "Patient, Consent & Caregivers"
+        ]
+      },
+      "post": {
+        "operationId": "PatientConsentController_updateConsent_v1",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConsentUpdateDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "purpose",
+                    "granted",
+                    "updatedAt"
+                  ],
+                  "properties": {
+                    "purpose": {
+                      "type": "string"
+                    },
+                    "granted": {
+                      "type": "boolean"
+                    },
+                    "updatedAt": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Grant or withdraw consent for a specific purpose",
+        "tags": [
+          "Patient, Consent & Caregivers"
+        ]
+      }
+    },
+    "/v1/caregivers/invitations": {
+      "post": {
+        "operationId": "PatientConsentController_inviteCaregiver_v1",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CaregiverInviteDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "id",
+                    "caregiverName",
+                    "caregiverContact",
+                    "scopes"
+                  ],
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "caregiverName": {
+                      "type": "string"
+                    },
+                    "caregiverContact": {
+                      "type": "string"
+                    },
+                    "scopes": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "expiresAt": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "revokedAt": {
+                      "type": "string",
+                      "nullable": true
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Grant scoped, time-bounded access to a named caregiver",
+        "tags": [
+          "Patient, Consent & Caregivers"
+        ]
+      }
+    },
+    "/v1/caregivers/grants": {
+      "get": {
+        "operationId": "PatientConsentController_listCaregiverGrants_v1",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "grants"
+                  ],
+                  "properties": {
+                    "grants": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "id",
+                          "caregiverName",
+                          "caregiverContact",
+                          "scopes",
+                          "active"
+                        ],
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "caregiverName": {
+                            "type": "string"
+                          },
+                          "caregiverContact": {
+                            "type": "string"
+                          },
+                          "scopes": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            }
+                          },
+                          "expiresAt": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "revokedAt": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "active": {
+                            "type": "boolean"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "List caregiver grants issued by the user",
+        "tags": [
+          "Patient, Consent & Caregivers"
+        ]
+      }
+    },
+    "/v1/caregivers/grants/{id}": {
+      "patch": {
+        "operationId": "PatientConsentController_updateCaregiverGrant_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CaregiverGrantUpdateDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "id",
+                    "scopes"
+                  ],
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "scopes": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "expiresAt": {
+                      "type": "string",
+                      "nullable": true
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Update caregiver permission scopes or expiry",
+        "tags": [
+          "Patient, Consent & Caregivers"
+        ]
+      },
+      "delete": {
+        "operationId": "PatientConsentController_revokeCaregiverGrant_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "id",
+                    "revokedAt"
+                  ],
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "revokedAt": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Immediately revoke caregiver access",
+        "tags": [
+          "Patient, Consent & Caregivers"
+        ]
+      }
+    },
+    "/v1/personal/routines": {
+      "get": {
+        "operationId": "PersonalRoutineController_list_v1",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "items",
+                    "recentLogs"
+                  ],
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "id",
+                          "kind",
+                          "title",
+                          "mealTiming",
+                          "sourceOrigin",
+                          "reminderTimes",
+                          "daysOfWeek",
+                          "timezone",
+                          "hideDetailsOnLockScreen",
+                          "active",
+                          "createdAt"
+                        ],
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "kind": {
+                            "type": "string"
+                          },
+                          "title": {
+                            "type": "string"
+                          },
+                          "doseOrDetail": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "mealTiming": {
+                            "type": "string"
+                          },
+                          "sourceOrigin": {
+                            "type": "string"
+                          },
+                          "reminderTimes": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            }
+                          },
+                          "daysOfWeek": {
+                            "type": "array",
+                            "items": {
+                              "type": "number"
+                            }
+                          },
+                          "timezone": {
+                            "type": "string"
+                          },
+                          "hideDetailsOnLockScreen": {
+                            "type": "boolean"
+                          },
+                          "active": {
+                            "type": "boolean"
+                          },
+                          "createdAt": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    },
+                    "recentLogs": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "id",
+                          "itemId",
+                          "status",
+                          "scheduledFor",
+                          "actedAt"
+                        ],
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "itemId": {
+                            "type": "string"
+                          },
+                          "status": {
+                            "type": "string"
+                          },
+                          "scheduledFor": {
+                            "type": "string"
+                          },
+                          "actedAt": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "List self-entered personal medicines, tasks, and reminder logs",
+        "tags": [
+          "Personal Routine & Medicine Reminders"
+        ]
+      },
+      "post": {
+        "operationId": "PersonalRoutineController_create_v1",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PersonalRoutineCreateDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "id",
+                    "kind",
+                    "title",
+                    "mealTiming",
+                    "sourceOrigin",
+                    "reminderTimes",
+                    "daysOfWeek",
+                    "timezone",
+                    "hideDetailsOnLockScreen",
+                    "active",
+                    "createdAt"
+                  ],
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "kind": {
+                      "type": "string"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "doseOrDetail": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "mealTiming": {
+                      "type": "string"
+                    },
+                    "sourceOrigin": {
+                      "type": "string"
+                    },
+                    "reminderTimes": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "daysOfWeek": {
+                      "type": "array",
+                      "items": {
+                        "type": "number"
+                      }
+                    },
+                    "timezone": {
+                      "type": "string"
+                    },
+                    "hideDetailsOnLockScreen": {
+                      "type": "boolean"
+                    },
+                    "active": {
+                      "type": "boolean"
+                    },
+                    "createdAt": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Save a self-entered medicine, routine task, or reminder schedule",
+        "tags": [
+          "Personal Routine & Medicine Reminders"
+        ]
+      }
+    },
+    "/v1/personal/routines/{id}": {
+      "patch": {
+        "operationId": "PersonalRoutineController_update_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PersonalRoutineUpdateDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "id",
+                    "active",
+                    "title",
+                    "reminderTimes"
+                  ],
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "active": {
+                      "type": "boolean"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "reminderTimes": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Update a self-entered routine or reminder schedule",
+        "tags": [
+          "Personal Routine & Medicine Reminders"
+        ]
+      },
+      "delete": {
+        "operationId": "PersonalRoutineController_remove_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "deleted",
+                    "id"
+                  ],
+                  "properties": {
+                    "deleted": {
+                      "type": "boolean"
+                    },
+                    "id": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Delete a self-entered routine item",
+        "tags": [
+          "Personal Routine & Medicine Reminders"
+        ]
+      }
+    },
+    "/v1/personal/routines/{id}/logs": {
+      "post": {
+        "operationId": "PersonalRoutineController_log_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PersonalRoutineLogDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "id",
+                    "itemId",
+                    "status",
+                    "scheduledFor",
+                    "actedAt"
+                  ],
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "itemId": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "string"
+                    },
+                    "scheduledFor": {
+                      "type": "string"
+                    },
+                    "actedAt": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Record medicine taken, task completed, or reminder snoozed",
+        "tags": [
+          "Personal Routine & Medicine Reminders"
+        ]
+      }
+    }
+  },
+  "info": {
+    "title": "Wellnest Clinical Transition API",
+    "description": "Patient-controlled care transitions, discharge plans, and caregiver coordination.",
+    "version": "1.0.0",
+    "contact": {}
+  },
+  "tags": [],
+  "servers": [],
+  "components": {
+    "securitySchemes": {
+      "bearer": {
+        "scheme": "bearer",
+        "bearerFormat": "JWT",
+        "type": "http"
+      }
+    },
+    "schemas": {
+      "OtpRequestDto": {
+        "type": "object",
+        "properties": {
+          "identifier": {
+            "type": "string",
+            "minLength": 5,
+            "maxLength": 150
+          },
+          "channel": {
+            "type": "string",
+            "enum": [
+              "SMS",
+              "EMAIL"
+            ]
+          },
+          "fullName": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 120
+          }
+        },
+        "required": [
+          "identifier",
+          "channel"
+        ]
+      },
+      "OtpVerifyDto": {
+        "type": "object",
+        "properties": {
+          "identifier": {
+            "type": "string",
+            "minLength": 5,
+            "maxLength": 150
+          },
+          "otp": {
+            "type": "string",
+            "pattern": "^\\d{6}$"
+          },
+          "fullName": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 120
+          },
+          "deviceLabel": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 120,
+            "default": "Web Browser"
+          }
+        },
+        "required": [
+          "identifier",
+          "otp"
+        ]
+      },
+      "StaffLoginDto": {
+        "type": "object",
+        "properties": {
+          "facilitySlug": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 80
+          },
+          "email": {
+            "type": "string",
+            "format": "email"
+          },
+          "password": {
+            "type": "string",
+            "minLength": 8,
+            "maxLength": 200
+          },
+          "totpCode": {
+            "type": "string",
+            "pattern": "^\\d{6}$"
+          },
+          "deviceLabel": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 120,
+            "default": "Clinician Console"
+          }
+        },
+        "required": [
+          "facilitySlug",
+          "email",
+          "password",
+          "totpCode"
+        ]
+      },
+      "RefreshTokenDto": {
+        "type": "object",
+        "properties": {
+          "refreshToken": {
+            "type": "string",
+            "minLength": 20,
+            "maxLength": 512
+          }
+        },
+        "required": [
+          "refreshToken"
+        ]
+      },
+      "CreatePatientInviteDto": {
+        "type": "object",
+        "properties": {
+          "externalPatientRef": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 100
+          },
+          "encounterRef": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 100
+          },
+          "pathway": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 120,
+            "default": "Adult Elective Surgery Discharge"
+          },
+          "verificationDob": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          }
+        },
+        "required": [
+          "externalPatientRef",
+          "encounterRef",
+          "verificationDob"
+        ]
+      },
+      "InviteAcceptDto": {
+        "type": "object",
+        "properties": {
+          "inviteCode": {
+            "type": "string",
+            "minLength": 6,
+            "maxLength": 64
+          },
+          "verificationValue": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 64
+          },
+          "consents": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "properties": {
+                "purpose": {
+                  "type": "string",
+                  "enum": [
+                    "CARE_PLAN_ACCESS",
+                    "CAREGIVER_SHARING",
+                    "NOTIFICATIONS",
+                    "PSEUDONYMOUS_ANALYTICS"
+                  ]
+                },
+                "granted": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "purpose",
+                "granted"
+              ]
+            }
+          }
+        },
+        "required": [
+          "inviteCode",
+          "verificationValue",
+          "consents"
+        ]
+      },
+      "ConsentUpdateDto": {
+        "type": "object",
+        "properties": {
+          "purpose": {
+            "type": "string",
+            "enum": [
+              "CARE_PLAN_ACCESS",
+              "CAREGIVER_SHARING",
+              "NOTIFICATIONS",
+              "PSEUDONYMOUS_ANALYTICS"
+            ]
+          },
+          "granted": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "purpose",
+          "granted"
+        ]
+      },
+      "CaregiverInviteDto": {
+        "type": "object",
+        "properties": {
+          "caregiverName": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 120
+          },
+          "caregiverPhoneOrEmail": {
+            "type": "string",
+            "minLength": 5,
+            "maxLength": 150
+          },
+          "scopes": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "string",
+              "enum": [
+                "VIEW_PLAN",
+                "VIEW_MEDICATIONS",
+                "VIEW_TASKS",
+                "COMPLETE_PATIENT_TASKS",
+                "SUBMIT_QUESTIONS",
+                "VIEW_APPOINTMENTS"
+              ]
+            }
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "caregiverName",
+          "caregiverPhoneOrEmail",
+          "scopes",
+          "expiresAt"
+        ]
+      },
+      "CaregiverGrantUpdateDto": {
+        "type": "object",
+        "properties": {
+          "scopes": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "string",
+              "enum": [
+                "VIEW_PLAN",
+                "VIEW_MEDICATIONS",
+                "VIEW_TASKS",
+                "COMPLETE_PATIENT_TASKS",
+                "SUBMIT_QUESTIONS",
+                "VIEW_APPOINTMENTS"
+              ]
+            }
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "PersonalRoutineCreateDto": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "MEDICINE",
+              "CARE_TASK",
+              "APPOINTMENT"
+            ]
+          },
+          "title": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 180
+          },
+          "doseOrDetail": {
+            "type": "string",
+            "maxLength": 240
+          },
+          "mealTiming": {
+            "type": "string",
+            "enum": [
+              "BEFORE_FOOD",
+              "AFTER_FOOD",
+              "BEDTIME",
+              "ANYTIME"
+            ],
+            "default": "ANYTIME"
+          },
+          "reminderTimes": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 8,
+            "items": {
+              "type": "string",
+              "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+            }
+          },
+          "daysOfWeek": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 7,
+            "items": {
+              "type": "integer",
+              "minimum": 0,
+              "exclusiveMinimum": false,
+              "maximum": 6,
+              "exclusiveMaximum": false
+            },
+            "default": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5,
+              6
+            ]
+          },
+          "timezone": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 64,
+            "default": "Asia/Kolkata"
+          },
+          "hideDetailsOnLockScreen": {
+            "type": "boolean",
+            "default": true
+          },
+          "disclaimerAccepted": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "kind",
+          "title",
+          "reminderTimes",
+          "disclaimerAccepted"
+        ]
+      },
+      "PersonalRoutineUpdateDto": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "MEDICINE",
+              "CARE_TASK",
+              "APPOINTMENT"
+            ]
+          },
+          "title": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 180
+          },
+          "doseOrDetail": {
+            "type": "string",
+            "maxLength": 240
+          },
+          "mealTiming": {
+            "type": "string",
+            "enum": [
+              "BEFORE_FOOD",
+              "AFTER_FOOD",
+              "BEDTIME",
+              "ANYTIME"
+            ],
+            "default": "ANYTIME"
+          },
+          "reminderTimes": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 8,
+            "items": {
+              "type": "string",
+              "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+            }
+          },
+          "daysOfWeek": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 7,
+            "items": {
+              "type": "integer",
+              "minimum": 0,
+              "exclusiveMinimum": false,
+              "maximum": 6,
+              "exclusiveMaximum": false
+            },
+            "default": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5,
+              6
+            ]
+          },
+          "timezone": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 64,
+            "default": "Asia/Kolkata"
+          },
+          "hideDetailsOnLockScreen": {
+            "type": "boolean",
+            "default": true
+          },
+          "active": {
+            "type": "boolean"
+          }
+        }
+      },
+      "PersonalRoutineLogDto": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "TAKEN",
+              "COMPLETED",
+              "SNOOZED",
+              "SKIPPED"
+            ]
+          },
+          "scheduledForIso": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "snoozeMinutes": {
+            "type": "integer",
+            "minimum": 5,
+            "exclusiveMinimum": false,
+            "maximum": 120,
+            "exclusiveMaximum": false
+          }
+        },
+        "required": [
+          "status",
+          "scheduledForIso"
+        ]
+      }
+    }
+  }
+}

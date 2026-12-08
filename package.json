@@ -1,0 +1,37 @@
+{
+  "name": "wellnest-monorepo",
+  "version": "0.1.0",
+  "private": true,
+  "packageManager": "pnpm@12.26.0",
+  "engines": {
+    "node": ">=22.0.0",
+    "pnpm": ">=10.0.0"
+  },
+  "scripts": {
+    "dev": "node scripts/dev-local.mjs",
+    "dev:mobile": "pnpm --filter @wellnest/mobile start",
+    "dev:worker": "pnpm --filter @wellnest/be worker:dev",
+    "build": "pnpm -r build",
+    "lint": "pnpm -r lint",
+    "typecheck": "pnpm -r typecheck",
+    "test": "pnpm -r test",
+    "contracts:generate": "pnpm --filter @wellnest/be openapi:emit && pnpm --filter @wellnest/contracts generate",
+    "db:migrate": "pnpm --filter @wellnest/be db:migrate",
+    "db:seed": "pnpm --filter @wellnest/be db:seed",
+    "db:local:start": "\"C:/Program Files/PostgreSQL/18/bin/pg_ctl.exe\" -D .pgdata -l .pgdata/postgres.log -o \"-p 5433\" start",
+    "db:local:stop": "\"C:/Program Files/PostgreSQL/18/bin/pg_ctl.exe\" -D .pgdata stop",
+    "format": "prettier --write \"**/*.{ts,tsx,js,mjs,json,md,yml,yaml}\"",
+    "format:check": "prettier --check \"**/*.{ts,tsx,js,mjs,json,md,yml,yaml}\"",
+    "infra:up": "docker compose up -d postgres redis mailpit",
+    "infra:down": "docker compose down"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.20.0",
+    "eslint": "^9.20.0",
+    "prettier": "^3.5.0",
+    "turbo": "^2.5.0",
+    "typescript": "^5.8.0",
+    "typescript-eslint": "^8.24.0",
+    "vitest": "^3.0.0"
+  }
+}
