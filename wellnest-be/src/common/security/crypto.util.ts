@@ -46,6 +46,26 @@ export function verifyPassword(password: string, storedHash: string): boolean {
 
 const BASE32_ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
 
+export function generateBase32Secret(byteLength = 20): string {
+  const bytes = randomBytes(byteLength);
+  let bits = 0;
+  let value = 0;
+  let output = '';
+
+  for (const byte of bytes) {
+    value = (value << 8) | byte;
+    bits += 8;
+    while (bits >= 5) {
+      output += BASE32_ALPHABET[(value >>> (bits - 5)) & 31] ?? 'A';
+      bits -= 5;
+    }
+  }
+  if (bits > 0) {
+    output += BASE32_ALPHABET[(value << (5 - bits)) & 31] ?? 'A';
+  }
+  return output;
+}
+
 function decodeBase32(secret: string): Buffer {
   const cleaned = secret.toUpperCase().replace(/[^A-Z2-7]/g, '');
   let bits = 0;

@@ -18,6 +18,7 @@ import { MedicationReconciliationModule } from './modules/medication-reconciliat
 import { NotificationsModule } from './modules/notifications/notifications.module';
 import { PatientConsentModule } from './modules/patient-consent/patient-consent.module';
 import { PersonalRoutineModule } from './modules/personal-routine/personal-routine.module';
+import { PlatformAdminModule } from './modules/platform-admin/platform-admin.module';
 import { TasksQuestionsModule } from './modules/tasks-questions/tasks-questions.module';
 
 @Module({
@@ -37,6 +38,7 @@ import { TasksQuestionsModule } from './modules/tasks-questions/tasks-questions.
     NotificationsModule,
     DocumentsModule,
     IntegrationsModule,
+    PlatformAdminModule,
   ],
   providers: [
     {

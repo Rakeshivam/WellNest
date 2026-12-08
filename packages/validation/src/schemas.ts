@@ -15,6 +15,8 @@ import {
   QUESTION_PRIORITIES,
   ROUTINE_KINDS,
   ROUTINE_LOG_STATUSES,
+  STAFF_ROLES,
+  STAFF_STATUSES,
   TASK_OWNER_TYPES,
 } from './enums.js';
 
@@ -248,5 +250,58 @@ export const breakGlassCreateSchema = z.object({
 
 export const breakGlassReviewSchema = z.object({
   reviewNote: z.string().trim().min(3).max(500).optional(),
+});
+
+export const facilitySlugSchema = z
+  .string()
+  .trim()
+  .toLowerCase()
+  .min(3)
+  .max(64)
+  .regex(/^[a-z0-9-]+$/, 'Slug may only contain lowercase letters, numbers, and hyphens.');
+
+export const createTenantFacilitySchema = z.object({
+  name: z.string().trim().min(2).max(160),
+  slug: facilitySlugSchema,
+  emergencyPhone: z.string().trim().min(2).max(40),
+  afterHoursRoute: z.string().trim().min(3).max(200),
+  defaultPathway: z.string().trim().min(2).max(120).default('Adult Care Transition'),
+  defaultTeamName: z.string().trim().min(2).max(120).default('Discharge Transition Team'),
+  initialAdminName: z.string().trim().min(2).max(120).optional(),
+  initialAdminEmail: z.string().trim().email().optional(),
+  initialAdminPassword: z.string().min(10).max(120).optional(),
+});
+
+export const updateTenantFacilitySchema = z.object({
+  name: z.string().trim().min(2).max(160).optional(),
+  emergencyPhone: z.string().trim().min(2).max(40).optional(),
+  afterHoursRoute: z.string().trim().min(3).max(200).optional(),
+  suspended: z.boolean().optional(),
+  pilotPathway: z.string().trim().min(2).max(120).optional(),
+});
+
+export const createTenantCareTeamSchema = z.object({
+  name: z.string().trim().min(2).max(120),
+  pathway: z.string().trim().min(2).max(120),
+  escalationEmail: z.string().trim().email().optional(),
+});
+
+export const createTenantStaffSchema = z.object({
+  email: z.string().trim().email(),
+  displayName: z.string().trim().min(2).max(120),
+  role: z.enum(STAFF_ROLES),
+  initialPassword: z.string().min(10).max(120),
+});
+
+export const updateTenantStaffSchema = z.object({
+  status: z.enum(STAFF_STATUSES).optional(),
+  role: z.enum(STAFF_ROLES).optional(),
+});
+
+export const provisionPilotTenantSchema = z.object({
+  slug: facilitySlugSchema,
+  emergencyPhone: z.string().trim().min(2).max(40).default('108'),
+  afterHoursRoute: z.string().trim().min(3).max(200).default('24/7 Duty Clinical Desk'),
+  initialAdminPassword: z.string().min(10).max(120),
 });
 

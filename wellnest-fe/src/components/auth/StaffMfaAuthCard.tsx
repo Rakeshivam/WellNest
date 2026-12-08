@@ -49,7 +49,9 @@ export function StaffMfaAuthCard() {
         refreshToken: data.refreshToken,
         actor: data.actor,
       });
-      if (data.actor.staffRole === 'FACILITY_ADMIN' || data.actor.staffRole === 'SYSTEM_ADMIN') {
+      if (data.actor.staffRole === 'SYSTEM_ADMIN') {
+        router.push('/platform');
+      } else if (data.actor.staffRole === 'FACILITY_ADMIN') {
         router.push('/admin');
       } else {
         router.push('/clinician');

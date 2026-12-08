@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  generateBase32Secret,
   generateTotpCode,
   hashPassword,
   signAccessJwt,
@@ -45,5 +46,12 @@ describe('crypto security primitives', () => {
     const tampered = `${token.slice(0, -2)}xx`;
     expect(verifyAccessJwt(tampered, secret, now + 10_000)).toBeNull();
     expect(verifyAccessJwt(token, secret, now + 901_000)).toBeNull();
+  });
+
+  it('generates valid Base32 TOTP secrets compatible with RFC 6238 verification', () => {
+    const secret = generateBase32Secret(20);
+    expect(secret).toMatch(/^[A-Z2-7]{32}$/);
+    const code = generateTotpCode(secret);
+    expect(verifyTotpCode(secret, code)).toBe(true);
   });
 });

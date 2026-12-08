@@ -4921,6 +4921,956 @@
           "Documents"
         ]
       }
+    },
+    "/v1/platform/overview": {
+      "get": {
+        "operationId": "PlatformAdminController_getOverview_v1",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "telemetry",
+                    "tenants",
+                    "pilotRequests"
+                  ],
+                  "properties": {
+                    "telemetry": {
+                      "type": "object",
+                      "required": [
+                        "totalFacilities",
+                        "totalStaffUsers",
+                        "totalPersonalUsers",
+                        "totalPatientLinks",
+                        "pendingPilotRequests",
+                        "databaseStatus",
+                        "redisStatus"
+                      ],
+                      "properties": {
+                        "totalFacilities": {
+                          "type": "number"
+                        },
+                        "totalStaffUsers": {
+                          "type": "number"
+                        },
+                        "totalPersonalUsers": {
+                          "type": "number"
+                        },
+                        "totalPatientLinks": {
+                          "type": "number"
+                        },
+                        "pendingPilotRequests": {
+                          "type": "number"
+                        },
+                        "databaseStatus": {
+                          "type": "string"
+                        },
+                        "redisStatus": {
+                          "type": "string"
+                        }
+                      }
+                    },
+                    "tenants": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "id",
+                          "name",
+                          "slug",
+                          "emergencyPhone",
+                          "afterHoursRoute",
+                          "suspended",
+                          "pilotPathway",
+                          "staffCount",
+                          "activeStaffCount",
+                          "careTeamCount",
+                          "episodeCount",
+                          "openQuestionsCount",
+                          "auditEventsCount",
+                          "createdAt"
+                        ],
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "slug": {
+                            "type": "string"
+                          },
+                          "emergencyPhone": {
+                            "type": "string"
+                          },
+                          "afterHoursRoute": {
+                            "type": "string"
+                          },
+                          "suspended": {
+                            "type": "boolean"
+                          },
+                          "pilotPathway": {
+                            "type": "string"
+                          },
+                          "staffCount": {
+                            "type": "number"
+                          },
+                          "activeStaffCount": {
+                            "type": "number"
+                          },
+                          "careTeamCount": {
+                            "type": "number"
+                          },
+                          "episodeCount": {
+                            "type": "number"
+                          },
+                          "openQuestionsCount": {
+                            "type": "number"
+                          },
+                          "auditEventsCount": {
+                            "type": "number"
+                          },
+                          "createdAt": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    },
+                    "pilotRequests": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "id",
+                          "hospitalName",
+                          "pathway",
+                          "safetyLeadName",
+                          "safetyLeadWorkEmail",
+                          "status",
+                          "createdAt"
+                        ],
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "hospitalName": {
+                            "type": "string"
+                          },
+                          "pathway": {
+                            "type": "string"
+                          },
+                          "safetyLeadName": {
+                            "type": "string"
+                          },
+                          "safetyLeadWorkEmail": {
+                            "type": "string"
+                          },
+                          "status": {
+                            "type": "string"
+                          },
+                          "createdAt": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Cross-tenant platform overview, facility telemetry, and pilot requests",
+        "tags": [
+          "Platform Super-Admin (Multi-Tenant)"
+        ]
+      }
+    },
+    "/v1/platform/tenants": {
+      "post": {
+        "operationId": "PlatformAdminController_createTenant_v1",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateTenantFacilityDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "facility",
+                    "defaultTeamId"
+                  ],
+                  "properties": {
+                    "facility": {
+                      "type": "object",
+                      "required": [
+                        "id",
+                        "name",
+                        "slug",
+                        "emergencyPhone",
+                        "afterHoursRoute"
+                      ],
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        },
+                        "name": {
+                          "type": "string"
+                        },
+                        "slug": {
+                          "type": "string"
+                        },
+                        "emergencyPhone": {
+                          "type": "string"
+                        },
+                        "afterHoursRoute": {
+                          "type": "string"
+                        }
+                      }
+                    },
+                    "defaultTeamId": {
+                      "type": "string"
+                    },
+                    "initialAdmin": {
+                      "type": "object",
+                      "nullable": true,
+                      "required": [
+                        "staffId",
+                        "email",
+                        "displayName",
+                        "role",
+                        "mfaSecret",
+                        "otpauthUrl"
+                      ],
+                      "properties": {
+                        "staffId": {
+                          "type": "string"
+                        },
+                        "email": {
+                          "type": "string"
+                        },
+                        "displayName": {
+                          "type": "string"
+                        },
+                        "role": {
+                          "type": "string"
+                        },
+                        "mfaSecret": {
+                          "type": "string"
+                        },
+                        "otpauthUrl": {
+                          "type": "string"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Provision a new hospital tenant with default team & optional admin",
+        "tags": [
+          "Platform Super-Admin (Multi-Tenant)"
+        ]
+      }
+    },
+    "/v1/platform/tenants/{facilityId}": {
+      "patch": {
+        "operationId": "PlatformAdminController_updateTenant_v1",
+        "parameters": [
+          {
+            "name": "facilityId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateTenantFacilityDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "id",
+                    "name",
+                    "slug",
+                    "emergencyPhone",
+                    "afterHoursRoute",
+                    "suspended"
+                  ],
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "slug": {
+                      "type": "string"
+                    },
+                    "emergencyPhone": {
+                      "type": "string"
+                    },
+                    "afterHoursRoute": {
+                      "type": "string"
+                    },
+                    "suspended": {
+                      "type": "boolean"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Update hospital tenant contacts, pathway, or suspension state",
+        "tags": [
+          "Platform Super-Admin (Multi-Tenant)"
+        ]
+      }
+    },
+    "/v1/platform/tenants/{facilityId}/details": {
+      "get": {
+        "operationId": "PlatformAdminController_getTenantDetails_v1",
+        "parameters": [
+          {
+            "name": "facilityId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "facility",
+                    "careTeams",
+                    "staffMembers"
+                  ],
+                  "properties": {
+                    "facility": {
+                      "type": "object",
+                      "required": [
+                        "id",
+                        "name",
+                        "slug",
+                        "emergencyPhone",
+                        "afterHoursRoute",
+                        "suspended"
+                      ],
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        },
+                        "name": {
+                          "type": "string"
+                        },
+                        "slug": {
+                          "type": "string"
+                        },
+                        "emergencyPhone": {
+                          "type": "string"
+                        },
+                        "afterHoursRoute": {
+                          "type": "string"
+                        },
+                        "suspended": {
+                          "type": "boolean"
+                        }
+                      }
+                    },
+                    "careTeams": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "id",
+                          "name",
+                          "pathway",
+                          "createdAt"
+                        ],
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "pathway": {
+                            "type": "string"
+                          },
+                          "escalationEmail": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "createdAt": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    },
+                    "staffMembers": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "id",
+                          "displayName",
+                          "role",
+                          "status",
+                          "mfaEnforced",
+                          "createdAt"
+                        ],
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "displayName": {
+                            "type": "string"
+                          },
+                          "email": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "role": {
+                            "type": "string"
+                          },
+                          "status": {
+                            "type": "string"
+                          },
+                          "mfaEnforced": {
+                            "type": "boolean"
+                          },
+                          "createdAt": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Inspect care teams and staff roster for any tenant",
+        "tags": [
+          "Platform Super-Admin (Multi-Tenant)"
+        ]
+      }
+    },
+    "/v1/platform/tenants/{facilityId}/care-teams": {
+      "post": {
+        "operationId": "PlatformAdminController_createCareTeam_v1",
+        "parameters": [
+          {
+            "name": "facilityId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateTenantCareTeamDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "id",
+                    "name",
+                    "pathway",
+                    "createdAt"
+                  ],
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "pathway": {
+                      "type": "string"
+                    },
+                    "escalationEmail": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "createdAt": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Create a clinical care team inside a hospital tenant",
+        "tags": [
+          "Platform Super-Admin (Multi-Tenant)"
+        ]
+      }
+    },
+    "/v1/platform/tenants/{facilityId}/staff": {
+      "post": {
+        "operationId": "PlatformAdminController_createStaffAccount_v1",
+        "parameters": [
+          {
+            "name": "facilityId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateTenantStaffDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "staffId",
+                    "facilitySlug",
+                    "email",
+                    "displayName",
+                    "role",
+                    "mfaSecret",
+                    "otpauthUrl"
+                  ],
+                  "properties": {
+                    "staffId": {
+                      "type": "string"
+                    },
+                    "facilitySlug": {
+                      "type": "string"
+                    },
+                    "email": {
+                      "type": "string"
+                    },
+                    "displayName": {
+                      "type": "string"
+                    },
+                    "role": {
+                      "type": "string"
+                    },
+                    "mfaSecret": {
+                      "type": "string"
+                    },
+                    "otpauthUrl": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Provision a new MFA-enforced staff user inside any hospital tenant",
+        "tags": [
+          "Platform Super-Admin (Multi-Tenant)"
+        ]
+      }
+    },
+    "/v1/platform/tenants/{facilityId}/staff/{staffId}/status": {
+      "post": {
+        "operationId": "PlatformAdminController_updateStaffAccount_v1",
+        "parameters": [
+          {
+            "name": "facilityId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "staffId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateTenantStaffDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "id",
+                    "status",
+                    "role"
+                  ],
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "string"
+                    },
+                    "role": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Activate, suspend, or change role of a staff user in a tenant",
+        "tags": [
+          "Platform Super-Admin (Multi-Tenant)"
+        ]
+      }
+    },
+    "/v1/platform/tenants/{facilityId}/staff/{staffId}/reset-mfa": {
+      "post": {
+        "operationId": "PlatformAdminController_rotateStaffMfa_v1",
+        "parameters": [
+          {
+            "name": "facilityId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "staffId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "staffId",
+                    "facilitySlug",
+                    "email",
+                    "mfaSecret",
+                    "otpauthUrl"
+                  ],
+                  "properties": {
+                    "staffId": {
+                      "type": "string"
+                    },
+                    "facilitySlug": {
+                      "type": "string"
+                    },
+                    "email": {
+                      "type": "string"
+                    },
+                    "mfaSecret": {
+                      "type": "string"
+                    },
+                    "otpauthUrl": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Rotate Base32 TOTP MFA secret for staff recovery",
+        "tags": [
+          "Platform Super-Admin (Multi-Tenant)"
+        ]
+      }
+    },
+    "/v1/platform/pilot-requests/{id}/provision": {
+      "post": {
+        "operationId": "PlatformAdminController_provisionPilot_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProvisionPilotTenantDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "pilotRequestId",
+                    "status",
+                    "facility",
+                    "defaultTeamId"
+                  ],
+                  "properties": {
+                    "pilotRequestId": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "string"
+                    },
+                    "facility": {
+                      "type": "object",
+                      "required": [
+                        "id",
+                        "name",
+                        "slug",
+                        "emergencyPhone",
+                        "afterHoursRoute"
+                      ],
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        },
+                        "name": {
+                          "type": "string"
+                        },
+                        "slug": {
+                          "type": "string"
+                        },
+                        "emergencyPhone": {
+                          "type": "string"
+                        },
+                        "afterHoursRoute": {
+                          "type": "string"
+                        }
+                      }
+                    },
+                    "defaultTeamId": {
+                      "type": "string"
+                    },
+                    "initialAdmin": {
+                      "type": "object",
+                      "nullable": true,
+                      "required": [
+                        "staffId",
+                        "email",
+                        "displayName",
+                        "role",
+                        "mfaSecret",
+                        "otpauthUrl"
+                      ],
+                      "properties": {
+                        "staffId": {
+                          "type": "string"
+                        },
+                        "email": {
+                          "type": "string"
+                        },
+                        "displayName": {
+                          "type": "string"
+                        },
+                        "role": {
+                          "type": "string"
+                        },
+                        "mfaSecret": {
+                          "type": "string"
+                        },
+                        "otpauthUrl": {
+                          "type": "string"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Approve and convert a hospital pilot inquiry into an active live tenant",
+        "tags": [
+          "Platform Super-Admin (Multi-Tenant)"
+        ]
+      }
+    },
+    "/v1/platform/pilot-requests/{id}/archive": {
+      "post": {
+        "operationId": "PlatformAdminController_archivePilot_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "id",
+                    "status"
+                  ],
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Archive a hospital pilot request",
+        "tags": [
+          "Platform Super-Admin (Multi-Tenant)"
+        ]
+      }
     }
   },
   "info": {
@@ -5970,6 +6920,206 @@
         "required": [
           "title",
           "contentText"
+        ]
+      },
+      "CreateTenantFacilityDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 160
+          },
+          "slug": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 64,
+            "pattern": "^[a-z0-9-]+$"
+          },
+          "emergencyPhone": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 40
+          },
+          "afterHoursRoute": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 200
+          },
+          "defaultPathway": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 120,
+            "default": "Adult Care Transition"
+          },
+          "defaultTeamName": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 120,
+            "default": "Discharge Transition Team"
+          },
+          "initialAdminName": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 120
+          },
+          "initialAdminEmail": {
+            "type": "string",
+            "format": "email"
+          },
+          "initialAdminPassword": {
+            "type": "string",
+            "minLength": 10,
+            "maxLength": 120
+          }
+        },
+        "required": [
+          "name",
+          "slug",
+          "emergencyPhone",
+          "afterHoursRoute"
+        ]
+      },
+      "UpdateTenantFacilityDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 160
+          },
+          "emergencyPhone": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 40
+          },
+          "afterHoursRoute": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 200
+          },
+          "suspended": {
+            "type": "boolean"
+          },
+          "pilotPathway": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 120
+          }
+        }
+      },
+      "CreateTenantCareTeamDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 120
+          },
+          "pathway": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 120
+          },
+          "escalationEmail": {
+            "type": "string",
+            "format": "email"
+          }
+        },
+        "required": [
+          "name",
+          "pathway"
+        ]
+      },
+      "CreateTenantStaffDto": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "format": "email"
+          },
+          "displayName": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 120
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "COORDINATOR",
+              "NURSE",
+              "PHARMACIST",
+              "CLINICIAN",
+              "FACILITY_ADMIN",
+              "SYSTEM_ADMIN"
+            ]
+          },
+          "initialPassword": {
+            "type": "string",
+            "minLength": 10,
+            "maxLength": 120
+          }
+        },
+        "required": [
+          "email",
+          "displayName",
+          "role",
+          "initialPassword"
+        ]
+      },
+      "UpdateTenantStaffDto": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "ACTIVE",
+              "SUSPENDED"
+            ]
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "COORDINATOR",
+              "NURSE",
+              "PHARMACIST",
+              "CLINICIAN",
+              "FACILITY_ADMIN",
+              "SYSTEM_ADMIN"
+            ]
+          }
+        }
+      },
+      "ProvisionPilotTenantDto": {
+        "type": "object",
+        "properties": {
+          "slug": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 64,
+            "pattern": "^[a-z0-9-]+$"
+          },
+          "emergencyPhone": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 40,
+            "default": "108"
+          },
+          "afterHoursRoute": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 200,
+            "default": "24/7 Duty Clinical Desk"
+          },
+          "initialAdminPassword": {
+            "type": "string",
+            "minLength": 10,
+            "maxLength": 120
+          }
+        },
+        "required": [
+          "slug",
+          "initialAdminPassword"
         ]
       }
     }

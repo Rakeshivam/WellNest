@@ -2,7 +2,7 @@
 
 import { useState, type ReactNode } from 'react';
 import Link from 'next/link';
-import { ChevronDown, LogOut, ShieldCheck } from 'lucide-react';
+import { ChevronDown, LogOut, ShieldCheck, Terminal } from 'lucide-react';
 import type { StoredAuthSession } from '@/lib/auth-session';
 import { formatStaffRoleLabel, type ConsoleTab } from './console-types';
 
@@ -83,6 +83,16 @@ export function ConsoleShell({
                   Role: {session.actor.staffRole ?? 'STAFF'} · Tenant RLS Active
                 </p>
               </div>
+              {session.actor.staffRole === 'SYSTEM_ADMIN' && (
+                <Link
+                  href="/platform"
+                  onClick={() => setMenuOpen(false)}
+                  className="flex w-full items-center gap-2 rounded-[6px] px-3 py-2 text-left text-xs font-semibold text-[#0f766e] hover:bg-[#f0fdfa]"
+                >
+                  <Terminal className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>Platform Multi-Tenant (/platform)</span>
+                </Link>
+              )}
               <button
                 type="button"
                 onClick={() => {

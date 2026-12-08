@@ -135,3 +135,9 @@ export const BREAK_GLASS_REASON_CODES = [
 ] as const;
 export type BreakGlassReasonCode = (typeof BREAK_GLASS_REASON_CODES)[number];
 
+export const PILOT_REQUEST_STATUSES = ['NEW', 'PROVISIONED', 'ARCHIVED'] as const;
+export type PilotRequestStatus = (typeof PILOT_REQUEST_STATUSES)[number];
+
+export const STAFF_STATUSES = ['ACTIVE', 'SUSPENDED'] as const;
+export type StaffStatus = (typeof STAFF_STATUSES)[number];
+

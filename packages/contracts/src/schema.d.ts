@@ -961,6 +961,176 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/platform/overview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Cross-tenant platform overview, facility telemetry, and pilot requests */
+        get: operations["PlatformAdminController_getOverview_v1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/platform/tenants": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Provision a new hospital tenant with default team & optional admin */
+        post: operations["PlatformAdminController_createTenant_v1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/platform/tenants/{facilityId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Update hospital tenant contacts, pathway, or suspension state */
+        patch: operations["PlatformAdminController_updateTenant_v1"];
+        trace?: never;
+    };
+    "/v1/platform/tenants/{facilityId}/details": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Inspect care teams and staff roster for any tenant */
+        get: operations["PlatformAdminController_getTenantDetails_v1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/platform/tenants/{facilityId}/care-teams": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Create a clinical care team inside a hospital tenant */
+        post: operations["PlatformAdminController_createCareTeam_v1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/platform/tenants/{facilityId}/staff": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Provision a new MFA-enforced staff user inside any hospital tenant */
+        post: operations["PlatformAdminController_createStaffAccount_v1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/platform/tenants/{facilityId}/staff/{staffId}/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Activate, suspend, or change role of a staff user in a tenant */
+        post: operations["PlatformAdminController_updateStaffAccount_v1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/platform/tenants/{facilityId}/staff/{staffId}/reset-mfa": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Rotate Base32 TOTP MFA secret for staff recovery */
+        post: operations["PlatformAdminController_rotateStaffMfa_v1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/platform/pilot-requests/{id}/provision": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Approve and convert a hospital pilot inquiry into an active live tenant */
+        post: operations["PlatformAdminController_provisionPilot_v1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/platform/pilot-requests/{id}/archive": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Archive a hospital pilot request */
+        post: operations["PlatformAdminController_archivePilot_v1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1234,6 +1404,55 @@ export interface components {
              */
             mimeType: "application/pdf" | "text/plain";
             contentText: string;
+        };
+        CreateTenantFacilityDto: {
+            name: string;
+            slug: string;
+            emergencyPhone: string;
+            afterHoursRoute: string;
+            /** @default Adult Care Transition */
+            defaultPathway: string;
+            /** @default Discharge Transition Team */
+            defaultTeamName: string;
+            initialAdminName?: string;
+            /** Format: email */
+            initialAdminEmail?: string;
+            initialAdminPassword?: string;
+        };
+        UpdateTenantFacilityDto: {
+            name?: string;
+            emergencyPhone?: string;
+            afterHoursRoute?: string;
+            suspended?: boolean;
+            pilotPathway?: string;
+        };
+        CreateTenantCareTeamDto: {
+            name: string;
+            pathway: string;
+            /** Format: email */
+            escalationEmail?: string;
+        };
+        CreateTenantStaffDto: {
+            /** Format: email */
+            email: string;
+            displayName: string;
+            /** @enum {string} */
+            role: "COORDINATOR" | "NURSE" | "PHARMACIST" | "CLINICIAN" | "FACILITY_ADMIN" | "SYSTEM_ADMIN";
+            initialPassword: string;
+        };
+        UpdateTenantStaffDto: {
+            /** @enum {string} */
+            status?: "ACTIVE" | "SUSPENDED";
+            /** @enum {string} */
+            role?: "COORDINATOR" | "NURSE" | "PHARMACIST" | "CLINICIAN" | "FACILITY_ADMIN" | "SYSTEM_ADMIN";
+        };
+        ProvisionPilotTenantDto: {
+            slug: string;
+            /** @default 108 */
+            emergencyPhone: string;
+            /** @default 24/7 Duty Clinical Desk */
+            afterHoursRoute: string;
+            initialAdminPassword: string;
         };
     };
     responses: never;
@@ -3239,6 +3458,368 @@ export interface operations {
                         sha256Checksum: string;
                         clamavStatus: string;
                         createdAt: string;
+                    };
+                };
+            };
+        };
+    };
+    PlatformAdminController_getOverview_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        telemetry: {
+                            totalFacilities: number;
+                            totalStaffUsers: number;
+                            totalPersonalUsers: number;
+                            totalPatientLinks: number;
+                            pendingPilotRequests: number;
+                            databaseStatus: string;
+                            redisStatus: string;
+                        };
+                        tenants: {
+                            id: string;
+                            name: string;
+                            slug: string;
+                            emergencyPhone: string;
+                            afterHoursRoute: string;
+                            suspended: boolean;
+                            pilotPathway: string;
+                            staffCount: number;
+                            activeStaffCount: number;
+                            careTeamCount: number;
+                            episodeCount: number;
+                            openQuestionsCount: number;
+                            auditEventsCount: number;
+                            createdAt: string;
+                        }[];
+                        pilotRequests: {
+                            id: string;
+                            hospitalName: string;
+                            pathway: string;
+                            safetyLeadName: string;
+                            safetyLeadWorkEmail: string;
+                            status: string;
+                            createdAt: string;
+                        }[];
+                    };
+                };
+            };
+        };
+    };
+    PlatformAdminController_createTenant_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateTenantFacilityDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        facility: {
+                            id: string;
+                            name: string;
+                            slug: string;
+                            emergencyPhone: string;
+                            afterHoursRoute: string;
+                        };
+                        defaultTeamId: string;
+                        initialAdmin?: {
+                            staffId: string;
+                            email: string;
+                            displayName: string;
+                            role: string;
+                            mfaSecret: string;
+                            otpauthUrl: string;
+                        } | null;
+                    };
+                };
+            };
+        };
+    };
+    PlatformAdminController_updateTenant_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                facilityId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateTenantFacilityDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: string;
+                        name: string;
+                        slug: string;
+                        emergencyPhone: string;
+                        afterHoursRoute: string;
+                        suspended: boolean;
+                    };
+                };
+            };
+        };
+    };
+    PlatformAdminController_getTenantDetails_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                facilityId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        facility: {
+                            id: string;
+                            name: string;
+                            slug: string;
+                            emergencyPhone: string;
+                            afterHoursRoute: string;
+                            suspended: boolean;
+                        };
+                        careTeams: {
+                            id: string;
+                            name: string;
+                            pathway: string;
+                            escalationEmail?: string | null;
+                            createdAt: string;
+                        }[];
+                        staffMembers: {
+                            id: string;
+                            displayName: string;
+                            email?: string | null;
+                            role: string;
+                            status: string;
+                            mfaEnforced: boolean;
+                            createdAt: string;
+                        }[];
+                    };
+                };
+            };
+        };
+    };
+    PlatformAdminController_createCareTeam_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                facilityId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateTenantCareTeamDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: string;
+                        name: string;
+                        pathway: string;
+                        escalationEmail?: string | null;
+                        createdAt: string;
+                    };
+                };
+            };
+        };
+    };
+    PlatformAdminController_createStaffAccount_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                facilityId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateTenantStaffDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        staffId: string;
+                        facilitySlug: string;
+                        email: string;
+                        displayName: string;
+                        role: string;
+                        mfaSecret: string;
+                        otpauthUrl: string;
+                    };
+                };
+            };
+        };
+    };
+    PlatformAdminController_updateStaffAccount_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                facilityId: string;
+                staffId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateTenantStaffDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: string;
+                        status: string;
+                        role: string;
+                    };
+                };
+            };
+        };
+    };
+    PlatformAdminController_rotateStaffMfa_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                facilityId: string;
+                staffId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        staffId: string;
+                        facilitySlug: string;
+                        email: string;
+                        mfaSecret: string;
+                        otpauthUrl: string;
+                    };
+                };
+            };
+        };
+    };
+    PlatformAdminController_provisionPilot_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProvisionPilotTenantDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        pilotRequestId: string;
+                        status: string;
+                        facility: {
+                            id: string;
+                            name: string;
+                            slug: string;
+                            emergencyPhone: string;
+                            afterHoursRoute: string;
+                        };
+                        defaultTeamId: string;
+                        initialAdmin?: {
+                            staffId: string;
+                            email: string;
+                            displayName: string;
+                            role: string;
+                            mfaSecret: string;
+                            otpauthUrl: string;
+                        } | null;
+                    };
+                };
+            };
+        };
+    };
+    PlatformAdminController_archivePilot_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: string;
+                        status: string;
                     };
                 };
             };

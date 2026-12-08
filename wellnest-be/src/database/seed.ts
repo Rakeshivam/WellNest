@@ -10,6 +10,7 @@ const DEV_FACILITY_SLUG = 'wellnest-pilot';
 const DEV_CLINICIAN_EMAIL = 'dr.rao@wellnest.local';
 const DEV_PHARMACIST_EMAIL = 'priya.shah@wellnest.local';
 const DEV_ADMIN_EMAIL = 'olivia.chen@wellnest.local';
+const DEV_PLATFORM_ADMIN_EMAIL = 'dev.admin@wellnest.local';
 const DEV_STAFF_PASSWORD = 'WellnestDoc#2026';
 const DEV_STAFF_TOTP_SECRET = 'JBSWY3DPEHPK3PXP';
 const DEV_INVITE_CODE = 'WN-PILOT-1001';
@@ -130,6 +131,14 @@ async function seed() {
     email: DEV_ADMIN_EMAIL,
     displayName: 'Olivia Chen · Admin',
     role: 'FACILITY_ADMIN',
+  });
+
+  await ensureStaffUser(db, {
+    facilityId,
+    identityProviderId: 'dev-platform-root',
+    email: DEV_PLATFORM_ADMIN_EMAIL,
+    displayName: 'Rakesh · Platform Developer',
+    role: 'SYSTEM_ADMIN',
   });
 
   const surgicalTeamId = await ensureCareTeam(db, {
@@ -847,6 +856,7 @@ async function seed() {
   console.log(`  Clinician Login: ${DEV_CLINICIAN_EMAIL} / ${DEV_STAFF_PASSWORD}`);
   console.log(`  Pharmacist Login: ${DEV_PHARMACIST_EMAIL} / ${DEV_STAFF_PASSWORD}`);
   console.log(`  Admin Login    : ${DEV_ADMIN_EMAIL} / ${DEV_STAFF_PASSWORD}`);
+  console.log(`  Platform Dev   : ${DEV_PLATFORM_ADMIN_EMAIL} / ${DEV_STAFF_PASSWORD}`);
   console.log(
     `  MFA Secret     : ${DEV_STAFF_TOTP_SECRET} (Current TOTP: ${generateTotpCode(DEV_STAFF_TOTP_SECRET)})`,
   );

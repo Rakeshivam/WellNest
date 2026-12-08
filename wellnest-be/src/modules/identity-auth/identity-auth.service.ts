@@ -172,6 +172,9 @@ export class IdentityAuthService {
     if (!facility) {
       throw new UnauthorizedException('Invalid facility or staff credentials.');
     }
+    if (facility.configuration?.suspended === true) {
+      throw new UnauthorizedException('Facility access is currently suspended by platform administration.');
+    }
 
     const staffRows = await this.database.db
       .select()
