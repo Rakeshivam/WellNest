@@ -16,7 +16,6 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   version: '0.1.0',
   orientation: 'portrait',
   userInterfaceStyle: 'light',
-  newArchEnabled: true,
   android: {
     package: PACKAGE_BY_ENV[APP_ENV] ?? 'care.wellnest.app.dev',
     allowBackup: false,

@@ -1,5 +1,10 @@
 import type { VerificationState } from '@wellnest/validation';
 
+export interface CachedPlanInstruction {
+  readonly category: string;
+  readonly approvedText: string;
+}
+
 export interface CachedCarePlanSnapshot {
   readonly episodeId: string;
   readonly planVersionId: string;
@@ -7,6 +12,11 @@ export interface CachedCarePlanSnapshot {
   readonly verificationState: VerificationState;
   readonly reasonForVisitApproved: string;
   readonly emergencyPhone: string;
+  readonly facilityName?: string;
+  readonly authorName?: string;
+  readonly publishedAtIso?: string;
+  readonly instructions?: readonly CachedPlanInstruction[];
+  readonly followUpSummary?: string | null;
   readonly cachedAtIso: string;
   readonly expiresAtIso: string;
 }
@@ -63,6 +73,16 @@ export class EncryptedPlanCache {
     }
 
     return parsed;
+  }
+
+  async listConfirmedPlans(now: Date = new Date()): Promise<CachedCarePlanSnapshot[]> {
+    const keys = await this.store.getAllKeys();
+    const episodeIds = keys
+      .filter((k) => k.startsWith(CACHE_KEY_PREFIX))
+      .map((k) => k.slice(CACHE_KEY_PREFIX.length));
+
+    const results = await Promise.all(episodeIds.map((id) => this.getConfirmedPlan(id, now)));
+    return results.filter((item): item is CachedCarePlanSnapshot => item !== null);
   }
 
   async wipeEpisodeCache(episodeId: string): Promise<void> {

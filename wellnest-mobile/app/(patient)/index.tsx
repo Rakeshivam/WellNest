@@ -1,192 +1,723 @@
-import { Link } from 'expo-router';
-import { useEffect } from 'react';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { wellnestAccessibility, wellnestColors, wellnestSpacing } from '@wellnest/design-tokens';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { Redirect, useRouter } from 'expo-router';
+import { Bookmark, Calendar, Heart, Users } from 'lucide-react-native';
+import { useEffect, useMemo, useState } from 'react';
+import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useMobileAuth } from '@/components/providers/MobileAuthProvider';
-import { EmergencyBanner } from '@/components/ui/EmergencyBanner';
+import {
+  ActionListRow,
+  PageIntro,
+  WellnestButton,
+  WellnestCard,
+} from '@/components/ui/Controls';
+import { ProgressRing } from '@/components/ui/ProgressRing';
+import { UrgentHelpBanner } from '@/components/ui/UrgentHelpBanner';
 import { VerificationBadge } from '@/components/ui/VerificationBadge';
+import { WellnestDialog } from '@/components/ui/WellnestDialog';
+import { WellnestHeader } from '@/components/ui/WellnestHeader';
 import { mobileApi } from '@/lib/api';
+import { formatRecoveryHeaderLabel, getRecoveryDayLabel } from '@/lib/dateUtils';
+import { makeIdempotencyKey } from '@/lib/idempotency';
+import {
+  useEpisodeCarePlanQuery,
+  useEpisodeTasksQuery,
+  useEpisodeVersionDiffQuery,
+  useMyEpisodesQuery,
+  usePersonalRoutinesQuery,
+  useSharedEpisodesQuery,
+} from '@/lib/queries';
 import { syncLocalMedicineReminders } from '@/services/notifications/localReminderScheduler';
+import { careMedia, mobileTheme } from '@/theme/tokens';
 
-export default function CarePlanHomeScreen() {
+/**
+ * Primary recovery overview combining personal daily medicine routines with
+ * clinician-confirmed discharge instructions and urgent care pathways.
+ */
+export default function HomeDashboardScreen() {
+  const router = useRouter();
   const queryClient = useQueryClient();
-  const { actor, isReady, signOut } = useMobileAuth();
+  const {
+    actor,
+    isReady,
+    selectedEpisodeId,
+    setSelectedEpisodeId,
+    privacyPrefs,
+  } = useMobileAuth();
 
-  const routinesQuery = useQuery({
-    queryKey: ['mobile-personal-routines'],
-    enabled: Boolean(actor),
-    queryFn: async () => {
-      const { data, error } = await mobileApi.GET('/v1/personal/routines');
-      if (error || !data) throw new Error('Failed to load routines');
-      return data;
-    },
-  });
+  const [diffModalOpen, setDiffModalOpen] = useState(false);
+  const [ackFeedback, setAckFeedback] = useState<string | null>(null);
 
-  const episodesQuery = useQuery({
-    queryKey: ['mobile-episodes'],
-    enabled: Boolean(actor),
-    queryFn: async () => {
-      const { data, error } = await mobileApi.GET('/v1/me/episodes');
-      if (error || !data) throw new Error('Failed to load episodes');
-      return data.episodes;
-    },
-  });
+  const myEpisodesQuery = useMyEpisodesQuery(Boolean(actor));
+  const sharedEpisodesQuery = useSharedEpisodesQuery(Boolean(actor));
+  const routinesQuery = usePersonalRoutinesQuery(Boolean(actor));
+
+  const combinedEpisodes = useMemo(() => {
+    const owned = (myEpisodesQuery.data ?? []).map((ep) => ({
+      episodeId: ep.episodeId,
+      facilityName: ep.facilityName,
+      pathway: ep.pathway,
+      emergencyPhone: ep.emergencyPhone,
+      startedAt: ep.startedAt,
+      accessRole: 'PATIENT' as const,
+    }));
+    const shared = (sharedEpisodesQuery.data ?? []).map((ep) => ({
+      episodeId: ep.episodeId,
+      facilityName: ep.facilityName,
+      pathway: ep.pathway,
+      emergencyPhone: ep.emergencyPhone,
+      startedAt: undefined,
+      accessRole: 'CAREGIVER' as const,
+    }));
+    return [...owned, ...shared];
+  }, [myEpisodesQuery.data, sharedEpisodesQuery.data]);
+
+  const activeEpisode = useMemo(() => {
+    if (selectedEpisodeId) {
+      const found = combinedEpisodes.find((item) => item.episodeId === selectedEpisodeId);
+      if (found) return found;
+    }
+    return combinedEpisodes[0] ?? null;
+  }, [combinedEpisodes, selectedEpisodeId]);
+
+  const carePlanQuery = useEpisodeCarePlanQuery(activeEpisode?.episodeId ?? null);
+  const tasksQuery = useEpisodeTasksQuery(activeEpisode?.episodeId ?? null);
+  const versionDiffQuery = useEpisodeVersionDiffQuery(activeEpisode?.episodeId ?? null);
 
   useEffect(() => {
-    const items = routinesQuery.data?.items;
-    if (items && items.length > 0) {
-      void syncLocalMedicineReminders(items.filter((i) => i.active));
+    if (routinesQuery.data?.items && actor) {
+      void syncLocalMedicineReminders(
+        routinesQuery.data.items.filter((item) => item.active).map((item) => ({
+          id: item.id,
+          title: item.title,
+          doseOrDetail: item.doseOrDetail,
+          reminderTimes: item.reminderTimes,
+          hideDetailsOnLockScreen:
+            privacyPrefs.privateNotifications || item.hideDetailsOnLockScreen,
+        })),
+      );
     }
-  }, [routinesQuery.data]);
+  }, [actor, privacyPrefs.privateNotifications, routinesQuery.data?.items]);
 
-  const markTakenMutation = useMutation({
-    mutationFn: async (params: { id: string; kind: string }) => {
-      await mobileApi.POST('/v1/personal/routines/{id}/logs', {
-        params: { path: { id: params.id } },
+  const acknowledgeMutation = useMutation({
+    mutationFn: async () => {
+      const planVersionId = carePlanQuery.data?.liveData?.currentVersion?.id;
+      if (!activeEpisode || !planVersionId) {
+        throw new Error('No live care plan version available to acknowledge.');
+      }
+      const { data, error } = await mobileApi.POST('/v1/episodes/{id}/acknowledgements', {
+        params: { path: { id: activeEpisode.episodeId } },
+        headers: { 'Idempotency-Key': makeIdempotencyKey() },
         body: {
-          status: params.kind === 'MEDICINE' ? 'TAKEN' : 'COMPLETED',
-          scheduledForIso: new Date().toISOString(),
+          planVersionId,
+          status: 'UNDERSTOOD',
         },
       });
+      if (error || !data) throw new Error('Could not save acknowledgement.');
+      return data;
     },
-    onSuccess: () => void queryClient.invalidateQueries({ queryKey: ['mobile-personal-routines'] }),
+    onSuccess: async () => {
+      setAckFeedback('Receipt acknowledged and recorded in your care audit trail.');
+      await queryClient.invalidateQueries({
+        queryKey: ['mobile-episode-care-plan', activeEpisode?.episodeId],
+      });
+    },
+    onError: (err: Error) => setAckFeedback(err.message),
   });
 
-  const items = routinesQuery.data?.items ?? [];
-  const episodes = episodesQuery.data ?? [];
+  if (isReady && !actor) {
+    return <Redirect href="/(auth)/invite" />;
+  }
+
+  const firstName = actor?.fullName.split(' ')[0] ?? 'there';
+  const emergencyPhone =
+    carePlanQuery.data?.liveData?.episode.emergencyPhone ??
+    carePlanQuery.data?.cachedSnapshot?.emergencyPhone ??
+    activeEpisode?.emergencyPhone ??
+    '108';
+  const facilityLabel =
+    carePlanQuery.data?.liveData?.episode.facilityName ??
+    carePlanQuery.data?.cachedSnapshot?.facilityName ??
+    activeEpisode?.facilityName ??
+    'Clinic';
+
+  const episodeTasks = tasksQuery.data?.tasks ?? [];
+  const personalItems = routinesQuery.data?.items ?? [];
+  const personalLogs = routinesQuery.data?.recentLogs ?? [];
+  const totalTasksCount = episodeTasks.length + personalItems.length;
+  const completedTasksCount =
+    episodeTasks.filter((t) => t.status === 'PATIENT_COMPLETED' || t.status === 'STAFF_VERIFIED')
+      .length +
+    new Set(
+      personalLogs
+        .filter((l) => l.status === 'TAKEN' || l.status === 'COMPLETED')
+        .map((l) => l.itemId),
+    ).size;
+
+  const recoveryPercent =
+    totalTasksCount > 0 ? Math.round((completedTasksCount / totalTasksCount) * 100) : 75;
+
+  const nextMed = personalItems.find((item) => item.kind === 'MEDICINE');
+  const nextVisit =
+    carePlanQuery.data?.liveData?.followUps[0]?.appointmentAt ??
+    personalItems.find((item) => item.kind === 'APPOINTMENT')?.reminderTimes[0];
+
+  const livePlan = carePlanQuery.data?.liveData;
+  const cachedPlan = carePlanQuery.data?.cachedSnapshot;
+  const isOfflineCached = carePlanQuery.data?.source === 'OFFLINE_CACHE';
+
+  const woundText =
+    livePlan?.instructions.find((i) => i.category === 'WOUND_CARE')?.approvedText ??
+    cachedPlan?.instructions?.find((i) => i.category === 'WOUND_CARE')?.approvedText ??
+    'Keep any surgical dressing clean and dry until your care team advises removal.';
+  const activityText =
+    livePlan?.instructions.find((i) => i.category === 'ACTIVITY')?.approvedText ??
+    cachedPlan?.instructions?.find((i) => i.category === 'ACTIVITY')?.approvedText ??
+    'Follow gentle movement guidelines and rest between short walks.';
+  const dietText =
+    livePlan?.instructions.find((i) => i.category === 'DIET')?.approvedText ??
+    cachedPlan?.instructions?.find((i) => i.category === 'DIET')?.approvedText ??
+    'Stay hydrated and follow small, balanced meals as advised at discharge.';
+
+  const currentVersion = livePlan?.currentVersion;
+  const isAcknowledged = Boolean(livePlan?.currentAcknowledgement);
 
   return (
-    <ScrollView contentContainerStyle={styles.container}>
-      <EmergencyBanner />
+    <View style={styles.screen}>
+      <WellnestHeader showProfileAndPrivacy />
 
-      {!isReady ? (
-        <Text style={styles.body}>Loading Wellnest...</Text>
-      ) : !actor ? (
-        <View style={styles.card}>
-          <Text style={styles.heading}>Welcome to Wellnest</Text>
-          <Text style={styles.body}>
-            Sign up with OTP to track your daily care routine &amp; medicine reminders, or link a
-            hospital discharge invite.
-          </Text>
-          <Link href="/(auth)/invite" style={styles.primaryLink}>
-            Sign Up / Sign In
-          </Link>
-        </View>
-      ) : (
-        <>
-          <View style={styles.headerRow}>
-            <Text style={styles.heading}>Hi, {actor.fullName}</Text>
-            <Pressable onPress={() => void signOut()} style={styles.signOutBtn}>
-              <Text style={styles.signOutText}>Sign Out</Text>
-            </Pressable>
-          </View>
+      <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
+        <UrgentHelpBanner emergencyPhone={emergencyPhone} facilityLabel={facilityLabel} />
 
-          <View style={styles.card}>
-            <VerificationBadge state="SELF_ENTERED" />
-            <Text style={styles.sectionTitle}>My Personal Routine ({items.length})</Text>
-            {items.length === 0 ? (
-              <Text style={styles.body}>
-                Tap the Medicines tab to add your first medicine or routine reminder.
+        {isOfflineCached ? (
+          <Pressable onPress={() => router.push('/privacy')}>
+            <WellnestCard tone="peach" style={styles.offlineBanner}>
+              <Text style={styles.offlineTitle}>Offline mode · Showing saved care plan</Text>
+              <Text style={styles.offlineMeta}>
+                Clinician-confirmed snapshot is stored securely on this device. Tap to inspect ›
               </Text>
-            ) : (
-              items.map((item) => (
-                <View key={item.id} style={styles.routineRow}>
-                  <View style={styles.routineInfo}>
-                    <Text style={styles.routineTitle}>{item.title}</Text>
-                    <Text style={styles.routineMeta}>
-                      {item.reminderTimes.join(' • ')} • {item.mealTiming.replace('_', ' ')}
-                    </Text>
-                  </View>
-                  <Pressable
-                    style={styles.takenBtn}
-                    onPress={() => markTakenMutation.mutate({ id: item.id, kind: item.kind })}
-                  >
-                    <Text style={styles.takenBtnText}>
-                      {item.kind === 'MEDICINE' ? 'Taken' : 'Done'}
-                    </Text>
-                  </Pressable>
-                </View>
-              ))
-            )}
-          </View>
+            </WellnestCard>
+          </Pressable>
+        ) : null}
 
-          <View style={styles.card}>
-            <VerificationBadge state="CLINICIAN_CONFIRMED" />
-            <Text style={styles.sectionTitle}>Hospital Care Plans ({episodes.length})</Text>
-            {episodes.length === 0 ? (
-              <Text style={styles.body}>No clinic discharge invites linked yet.</Text>
-            ) : (
-              episodes.map((ep) => (
-                <View key={ep.episodeId} style={styles.episodeBox}>
-                  <Text style={styles.routineTitle}>{ep.facilityName}</Text>
-                  <Text style={styles.routineMeta}>
-                    {ep.pathway} • Emergency: {ep.emergencyPhone}
+        <PageIntro
+          eyebrow={`${formatRecoveryHeaderLabel()}  /  ${getRecoveryDayLabel(activeEpisode?.startedAt)}`}
+          title={`Good morning, ${firstName}`}
+        />
+
+        {combinedEpisodes.length > 1 ? (
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chipScroll}>
+            {combinedEpisodes.map((ep) => {
+              const selected = activeEpisode?.episodeId === ep.episodeId;
+              return (
+                <Pressable
+                  key={ep.episodeId}
+                  onPress={() => setSelectedEpisodeId(ep.episodeId)}
+                  style={[styles.episodeChip, selected && styles.episodeChipActive]}
+                >
+                  <Text style={[styles.episodeChipText, selected && styles.episodeChipTextActive]}>
+                    {`${ep.facilityName}${ep.accessRole === 'CAREGIVER' ? ' (Caregiver)' : ''}`}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </ScrollView>
+        ) : null}
+
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Open recovery timeline"
+          onPress={() => router.push('/timeline')}
+          style={({ pressed }) => [styles.navyHeroCard, pressed && styles.pressed]}
+        >
+          <View style={styles.heroLeft}>
+            <Text style={styles.heroEyebrow}>RECOVERY SCORE</Text>
+            <Text style={styles.heroTitle}>
+              {recoveryPercent >= 75 ? 'Steady progress' : 'Taking it step by step'}
+            </Text>
+            <Text style={styles.heroSub}>Based on your daily tasks & routines</Text>
+          </View>
+          <ProgressRing percent={recoveryPercent} />
+        </Pressable>
+
+        <View style={styles.shortcutRow}>
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => router.push('/(patient)/tasks')}
+            style={({ pressed }) => [styles.shortcutCard, pressed && styles.pressed]}
+          >
+            <View style={styles.iconCircleMint}>
+              <Heart size={18} color={mobileTheme.colors.teal} strokeWidth={2.2} />
+            </View>
+            <Text style={styles.shortcutTitle}>Daily tasks</Text>
+            <Text style={styles.shortcutSub}>
+              {totalTasksCount > 0 ? `${completedTasksCount} of ${totalTasksCount} done` : 'No tasks yet'}
+            </Text>
+          </Pressable>
+
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => router.push('/(patient)/medications')}
+            style={({ pressed }) => [styles.shortcutCard, pressed && styles.pressed]}
+          >
+            <View style={styles.iconCircleMint}>
+              <Calendar size={18} color={mobileTheme.colors.teal} strokeWidth={2.2} />
+            </View>
+            <Text style={styles.shortcutTitle}>Medicines</Text>
+            <Text style={styles.shortcutSub}>
+              {nextMed?.reminderTimes[0] ? `${nextMed.reminderTimes[0]} schedule` : 'View routine'}
+            </Text>
+          </Pressable>
+
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => router.push('/appointments')}
+            style={({ pressed }) => [styles.shortcutCard, pressed && styles.pressed]}
+          >
+            <View style={styles.iconCircleMint}>
+              <Users size={18} color={mobileTheme.colors.teal} strokeWidth={2.2} />
+            </View>
+            <Text style={styles.shortcutTitle}>Visits</Text>
+            <Text style={styles.shortcutSub}>
+              {nextVisit
+                ? new Date(nextVisit).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })
+                : 'Schedule follow-up'}
+            </Text>
+          </Pressable>
+        </View>
+
+        <View style={styles.toolsRow}>
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => router.push('/tracker')}
+            style={({ pressed }) => [styles.toolCardMint, pressed && styles.pressed]}
+          >
+            <View style={styles.iconCircleWhite}>
+              <Heart size={18} color={mobileTheme.colors.teal} strokeWidth={2.2} />
+            </View>
+            <Text style={styles.toolTitle}>Health tracker</Text>
+          </Pressable>
+
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => router.push('/journal')}
+            style={({ pressed }) => [styles.toolCardWhite, pressed && styles.pressed]}
+          >
+            <View style={styles.iconCircleMint}>
+              <Bookmark size={18} color={mobileTheme.colors.teal} strokeWidth={2.2} />
+            </View>
+            <Text style={styles.toolTitle}>Journal</Text>
+          </Pressable>
+        </View>
+
+        <ActionListRow
+          icon={<Calendar size={18} color={mobileTheme.colors.teal} strokeWidth={2.2} />}
+          title="Upcoming surgery"
+          subtitle="Preparation checklist & clinic instructions"
+          onPress={() => router.push('/surgery')}
+        />
+
+        {activeEpisode ? (
+          <>
+            <WellnestCard tone="white">
+              <View style={styles.doctorRow}>
+                <Image
+                  source={careMedia.doctorPortrait}
+                  style={styles.avatar}
+                  accessibilityLabel="Lead clinician portrait"
+                />
+                <View style={styles.doctorCopy}>
+                  <Text style={styles.planTitle}>Your discharge care plan</Text>
+                  <Text style={styles.planMeta}>
+                    {`${currentVersion?.authorName ?? cachedPlan?.authorName ?? 'Care Team'} · ${facilityLabel}`}
                   </Text>
                 </View>
-              ))
+              </View>
+
+              <VerificationBadge
+                state={
+                  (currentVersion?.verificationState ??
+                    cachedPlan?.verificationState ??
+                    'CLINICIAN_CONFIRMED') as 'CLINICIAN_CONFIRMED'
+                }
+              />
+
+              <Text style={styles.planTimestamp}>
+                {`Last updated ${
+                  currentVersion?.publishedAt
+                    ? new Date(currentVersion.publishedAt).toLocaleString('en-IN', {
+                        day: '2-digit',
+                        month: 'short',
+                        hour: '2-digit',
+                        minute: '2-digit',
+                      })
+                    : 'on latest clinic confirmation'
+                }`}
+              </Text>
+
+              <Pressable
+                accessibilityRole="button"
+                onPress={() => setDiffModalOpen(true)}
+                style={({ pressed }) => [styles.diffBanner, pressed && styles.pressed]}
+              >
+                <Text style={styles.diffBannerText}>
+                  {`What Changed in v${currentVersion?.versionNumber ?? cachedPlan?.versionNumber ?? 1}  →`}
+                </Text>
+              </Pressable>
+            </WellnestCard>
+
+            <WellnestCard tone="white">
+              <View style={styles.instructionBlock}>
+                <Text style={styles.instructionHeading}>Wound</Text>
+                <Text style={styles.instructionBody}>{woundText}</Text>
+              </View>
+              <View style={styles.instructionDivider} />
+              <View style={styles.instructionBlock}>
+                <Text style={styles.instructionHeading}>Activity</Text>
+                <Text style={styles.instructionBody}>{activityText}</Text>
+              </View>
+              <View style={styles.instructionDivider} />
+              <View style={styles.instructionBlock}>
+                <Text style={styles.instructionHeading}>Diet</Text>
+                <Text style={styles.instructionBody}>{dietText}</Text>
+              </View>
+            </WellnestCard>
+
+            {activeEpisode.accessRole === 'PATIENT' ? (
+              <View style={styles.actionStack}>
+                <WellnestButton
+                  label={
+                    isAcknowledged
+                      ? 'Receipt Acknowledged ✓'
+                      : acknowledgeMutation.isPending
+                        ? 'Recording acknowledgement...'
+                        : 'Acknowledge Receipt'
+                  }
+                  disabled={isAcknowledged || acknowledgeMutation.isPending || isOfflineCached}
+                  onPress={() => acknowledgeMutation.mutate()}
+                />
+                <WellnestButton
+                  label="Ask Question"
+                  variant="outlined"
+                  onPress={() => router.push('/(patient)/tasks')}
+                />
+                {ackFeedback ? <Text style={styles.feedbackText}>{ackFeedback}</Text> : null}
+              </View>
+            ) : (
+              <WellnestCard tone="mint">
+                <Text style={styles.caregiverNoteTitle}>Viewing as Named Caregiver</Text>
+                <Text style={styles.caregiverNoteBody}>
+                  {`Scoped permissions enforced for ${facilityLabel}. Use Tasks or Meds tabs to support your family member.`}
+                </Text>
+              </WellnestCard>
             )}
-          </View>
-        </>
-      )}
-    </ScrollView>
+          </>
+        ) : (
+          <WellnestCard tone="mint">
+            <Text style={styles.caregiverNoteTitle}>Personal Routine Mode Active</Text>
+            <Text style={styles.caregiverNoteBody}>
+              Track your medicines, daily checklist, and vitals right away. When you receive a
+              hospital discharge QR or code, tap below to link it anytime.
+            </Text>
+            <WellnestButton
+              label="Link Hospital Invite Code"
+              onPress={() => router.push('/(auth)/invite')}
+            />
+          </WellnestCard>
+        )}
+      </ScrollView>
+
+      <WellnestDialog
+        visible={diffModalOpen}
+        title={`Plan Version v${currentVersion?.versionNumber ?? cachedPlan?.versionNumber ?? 1} Details`}
+        subtitle={
+          currentVersion?.changeSummary ||
+          versionDiffQuery.data?.diff?.summaryText ||
+          'Initial clinician-confirmed home recovery snapshot.'
+        }
+        primaryLabel="Done"
+        onPrimaryPress={() => setDiffModalOpen(false)}
+        onRequestClose={() => setDiffModalOpen(false)}
+      >
+        <View style={styles.diffModalCard}>
+          <Text style={styles.diffModalLabel}>Reason for visit / pathway</Text>
+          <Text style={styles.diffModalValue}>
+            {currentVersion?.reasonForVisitApproved ??
+              cachedPlan?.reasonForVisitApproved ??
+              activeEpisode?.pathway}
+          </Text>
+          {versionDiffQuery.data?.hasDiff && versionDiffQuery.data.diff ? (
+            <Text style={styles.diffModalMeta}>
+              {`Added instructions: ${versionDiffQuery.data.diff.instructionsAdded ?? 0} · Removed: ${versionDiffQuery.data.diff.instructionsRemoved ?? 0}`}
+            </Text>
+          ) : null}
+        </View>
+      </WellnestDialog>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    padding: wellnestSpacing.md,
-    gap: wellnestSpacing.md,
-    backgroundColor: wellnestColors.surface.canvas,
+  screen: {
+    flex: 1,
+    backgroundColor: mobileTheme.colors.canvas,
   },
-  headerRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
+  scrollContent: {
+    paddingHorizontal: mobileTheme.spacing.screenHorizontal,
+    paddingTop: 10,
+    paddingBottom: 28,
+    gap: 11,
   },
-  signOutBtn: { padding: wellnestSpacing.sm },
-  signOutText: { color: wellnestColors.brand.primary, fontWeight: '700', fontSize: 14 },
-  card: {
-    backgroundColor: wellnestColors.surface.card,
-    borderColor: wellnestColors.border.subtle,
+  offlineBanner: {
+    gap: 2,
+    paddingVertical: 10,
+  },
+  offlineTitle: {
+    fontFamily: mobileTheme.fonts.bodySemiBold,
+    fontSize: 14,
+    color: mobileTheme.colors.amberText,
+  },
+  offlineMeta: {
+    fontFamily: mobileTheme.fonts.bodyRegular,
+    fontSize: 12,
+    color: mobileTheme.colors.textMuted,
+  },
+  chipScroll: {
+    gap: 8,
+  },
+  episodeChip: {
+    minHeight: 38,
+    borderRadius: 999,
     borderWidth: 1,
-    borderRadius: 12,
-    padding: wellnestSpacing.md,
-    gap: wellnestSpacing.sm,
+    borderColor: mobileTheme.colors.borderStrong,
+    backgroundColor: mobileTheme.colors.surfaceCard,
+    paddingHorizontal: 14,
+    justifyContent: 'center',
   },
-  heading: { fontSize: 20, fontWeight: '700', color: wellnestColors.text.primary },
-  sectionTitle: { fontSize: 17, fontWeight: '700', color: wellnestColors.text.primary },
-  body: { fontSize: 16, lineHeight: 24, color: wellnestColors.text.secondary },
-  primaryLink: {
-    color: wellnestColors.brand.primary,
-    fontSize: 16,
-    fontWeight: '700',
-    marginTop: wellnestSpacing.xs,
+  episodeChipActive: {
+    backgroundColor: mobileTheme.colors.navy,
+    borderColor: mobileTheme.colors.navy,
   },
-  routineRow: {
+  episodeChipText: {
+    fontFamily: mobileTheme.fonts.bodySemiBold,
+    fontSize: 13,
+    color: mobileTheme.colors.navy,
+  },
+  episodeChipTextActive: {
+    color: mobileTheme.colors.textInverse,
+  },
+  navyHeroCard: {
+    backgroundColor: mobileTheme.colors.navy,
+    borderRadius: mobileTheme.radii.lg,
+    padding: 16,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    borderTopWidth: 1,
-    borderTopColor: wellnestColors.border.subtle,
-    paddingTop: wellnestSpacing.sm,
-    gap: wellnestSpacing.sm,
+    gap: 12,
+    elevation: 2,
+    shadowColor: '#000000',
+    shadowOpacity: 0.16,
+    shadowRadius: 6,
+    shadowOffset: { width: 0, height: 2 },
   },
-  routineInfo: { flex: 1 },
-  routineTitle: { fontSize: 16, fontWeight: '700', color: wellnestColors.text.primary },
-  routineMeta: { fontSize: 13, color: wellnestColors.text.muted },
-  takenBtn: {
-    minHeight: wellnestAccessibility.minTouchTargetPx,
-    paddingHorizontal: wellnestSpacing.md,
-    borderRadius: 8,
-    backgroundColor: wellnestColors.brand.primary,
+  heroLeft: {
+    flex: 1,
+    gap: 4,
+  },
+  heroEyebrow: {
+    fontFamily: mobileTheme.fonts.bodySemiBold,
+    fontSize: 11,
+    letterSpacing: 1.4,
+    color: mobileTheme.colors.mint,
+  },
+  heroTitle: {
+    fontFamily: mobileTheme.fonts.headingBold,
+    fontSize: 21,
+    lineHeight: 27,
+    color: mobileTheme.colors.textInverse,
+  },
+  heroSub: {
+    fontFamily: mobileTheme.fonts.bodyRegular,
+    fontSize: 13,
+    color: mobileTheme.colors.mint,
+  },
+  shortcutRow: {
+    flexDirection: 'row',
+    gap: 8,
+  },
+  shortcutCard: {
+    flex: 1,
+    backgroundColor: mobileTheme.colors.surfaceCard,
+    borderWidth: 1,
+    borderColor: mobileTheme.colors.border,
+    borderRadius: mobileTheme.radii.lg,
+    paddingHorizontal: 10,
+    paddingVertical: 12,
+    gap: 5,
+  },
+  iconCircleMint: {
+    width: 34,
+    height: 34,
+    borderRadius: 999,
+    backgroundColor: mobileTheme.colors.mint,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  takenBtnText: { color: wellnestColors.text.inverse, fontWeight: '700', fontSize: 14 },
-  episodeBox: {
-    borderTopWidth: 1,
-    borderTopColor: wellnestColors.border.subtle,
-    paddingTop: wellnestSpacing.sm,
+  iconCircleWhite: {
+    width: 34,
+    height: 34,
+    borderRadius: 999,
+    backgroundColor: mobileTheme.colors.surfaceCard,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  shortcutTitle: {
+    fontFamily: mobileTheme.fonts.bodySemiBold,
+    fontSize: 14,
+    color: mobileTheme.colors.navy,
+  },
+  shortcutSub: {
+    fontFamily: mobileTheme.fonts.bodyRegular,
+    fontSize: 12,
+    color: mobileTheme.colors.textMuted,
+  },
+  toolsRow: {
+    flexDirection: 'row',
+    gap: 8,
+  },
+  toolCardMint: {
+    flex: 1,
+    minHeight: 52,
+    backgroundColor: mobileTheme.colors.mint,
+    borderRadius: mobileTheme.radii.lg,
+    paddingHorizontal: 12,
+    paddingVertical: 9,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  toolCardWhite: {
+    flex: 1,
+    minHeight: 52,
+    backgroundColor: mobileTheme.colors.surfaceCard,
+    borderWidth: 1,
+    borderColor: mobileTheme.colors.border,
+    borderRadius: mobileTheme.radii.lg,
+    paddingHorizontal: 12,
+    paddingVertical: 9,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  toolTitle: {
+    fontFamily: mobileTheme.fonts.bodySemiBold,
+    fontSize: 15,
+    color: mobileTheme.colors.navy,
+    flexShrink: 1,
+  },
+  doctorRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+  },
+  avatar: {
+    width: 44,
+    height: 44,
+    borderRadius: 999,
+  },
+  doctorCopy: {
+    flex: 1,
+    gap: 2,
+  },
+  planTitle: {
+    fontFamily: mobileTheme.fonts.headingBold,
+    fontSize: 17,
+    color: mobileTheme.colors.navy,
+  },
+  planMeta: {
+    fontFamily: mobileTheme.fonts.bodyRegular,
+    fontSize: 13,
+    color: mobileTheme.colors.textMuted,
+  },
+  planTimestamp: {
+    fontFamily: mobileTheme.fonts.bodyRegular,
+    fontSize: 12,
+    color: mobileTheme.colors.textMuted,
+  },
+  diffBanner: {
+    backgroundColor: mobileTheme.colors.mint,
+    borderRadius: 10,
+    minHeight: 38,
+    paddingHorizontal: 10,
+    justifyContent: 'center',
+  },
+  diffBannerText: {
+    fontFamily: mobileTheme.fonts.bodySemiBold,
+    fontSize: 14,
+    color: mobileTheme.colors.teal,
+  },
+  instructionBlock: {
+    gap: 3,
+  },
+  instructionDivider: {
+    height: 1,
+    backgroundColor: mobileTheme.colors.border,
+  },
+  instructionHeading: {
+    fontFamily: mobileTheme.fonts.bodySemiBold,
+    fontSize: 15,
+    color: mobileTheme.colors.navy,
+  },
+  instructionBody: {
+    fontFamily: mobileTheme.fonts.bodyRegular,
+    fontSize: 14,
+    lineHeight: 20,
+    color: mobileTheme.colors.textBody,
+  },
+  actionStack: {
+    gap: 10,
+    marginTop: 2,
+  },
+  feedbackText: {
+    fontFamily: mobileTheme.fonts.bodyMedium,
+    fontSize: 13,
+    color: mobileTheme.colors.teal,
+  },
+  caregiverNoteTitle: {
+    fontFamily: mobileTheme.fonts.headingBold,
+    fontSize: 16,
+    color: mobileTheme.colors.navy,
+  },
+  caregiverNoteBody: {
+    fontFamily: mobileTheme.fonts.bodyRegular,
+    fontSize: 14,
+    lineHeight: 20,
+    color: mobileTheme.colors.textBody,
+  },
+  diffModalCard: {
+    backgroundColor: mobileTheme.colors.surfaceCard,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: mobileTheme.colors.border,
+    padding: 12,
+    gap: 6,
+  },
+  diffModalLabel: {
+    fontFamily: mobileTheme.fonts.bodySemiBold,
+    fontSize: 12,
+    color: mobileTheme.colors.teal,
+  },
+  diffModalValue: {
+    fontFamily: mobileTheme.fonts.bodyRegular,
+    fontSize: 14,
+    lineHeight: 20,
+    color: mobileTheme.colors.navy,
+  },
+  diffModalMeta: {
+    fontFamily: mobileTheme.fonts.bodyMedium,
+    fontSize: 13,
+    color: mobileTheme.colors.textMuted,
+  },
+  pressed: {
+    opacity: 0.78,
   },
 });
