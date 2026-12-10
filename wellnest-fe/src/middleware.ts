@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from 'next/server';
 
-const PROTECTED_PREFIXES = ['/patient', '/clinician', '/admin'];
+const PROTECTED_PREFIXES = ['/patient', '/clinician', '/governance', '/admin', '/platform'];
 
 export function middleware(request: NextRequest) {
   const response = NextResponse.next();
@@ -14,5 +14,5 @@ export function middleware(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ['/patient/:path*', '/clinician/:path*', '/admin/:path*'],
+  matcher: ['/patient/:path*', '/clinician/:path*', '/governance/:path*', '/admin/:path*', '/platform/:path*'],
 };

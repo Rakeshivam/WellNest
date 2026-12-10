@@ -70,21 +70,18 @@ async function ensurePostgres() {
     return;
   }
 
+  const logFile = path.join(pgDataDir, 'postgres.log');
   console.log(`[DB] Starting isolated PostgreSQL cluster on localhost:${PG_PORT}...`);
-  const res = spawnSync(
-    PG_CTL,
-    ['-D', pgDataDir, '-l', path.join(pgDataDir, 'postgres.log'), '-o', `-p ${PG_PORT}`, 'start'],
-    { cwd: rootDir, encoding: 'utf8' },
-  );
+  const child = spawn(PG_CTL, ['-D', pgDataDir, '-l', logFile, '-o', `-p ${PG_PORT}`, 'start'], {
+    cwd: rootDir,
+    detached: true,
+    stdio: 'ignore',
+  });
+  child.unref();
 
-  if (res.status !== 0) {
-    console.error('[DB] Failed to start PostgreSQL:', res.stderr || res.stdout);
-    process.exit(1);
-  }
-
-  const ready = await waitForPort(PG_PORT);
+  const ready = await waitForPort(PG_PORT, 20000);
   if (!ready) {
-    console.error(`[DB] PostgreSQL did not listen on port ${PG_PORT} in time.`);
+    console.error(`[DB] PostgreSQL did not listen on port ${PG_PORT} in time. Check ${logFile}`);
     process.exit(1);
   }
   console.log(`[DB] PostgreSQL ready on localhost:${PG_PORT}`);

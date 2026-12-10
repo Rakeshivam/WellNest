@@ -6,9 +6,18 @@ import { ArrowLeft, ArrowRight, Building2, Lock, Mail, ShieldCheck } from 'lucid
 import { useAuth } from '@/components/providers/AuthProvider';
 import { wellnestApi } from '@/lib/api-client';
 
-export function StaffMfaAuthCard() {
+interface StaffMfaAuthCardProps {
+  readonly variant?: 'STAFF' | 'SUPER_ADMIN';
+  readonly stayOnSuccess?: boolean;
+}
+
+export function StaffMfaAuthCard({
+  variant = 'STAFF',
+  stayOnSuccess = false,
+}: StaffMfaAuthCardProps) {
   const router = useRouter();
   const { setSession } = useAuth();
+  const isSuperAdminFlow = variant === 'SUPER_ADMIN';
 
   const [step, setStep] = useState<'CREDENTIALS' | 'MFA'>('CREDENTIALS');
   const [facilitySlug, setFacilitySlug] = useState('wellnest-pilot');
@@ -44,15 +53,24 @@ export function StaffMfaAuthCard() {
         );
         return;
       }
+      if (isSuperAdminFlow && data.actor.staffRole !== 'SYSTEM_ADMIN') {
+        setErrorMsg(
+          `Signed in role "${data.actor.staffRole ?? 'STAFF'}" does not have Platform Super-Admin (SYSTEM_ADMIN) privileges.`,
+        );
+        return;
+      }
       setSession({
         accessToken: data.accessToken,
         refreshToken: data.refreshToken,
         actor: data.actor,
       });
+      if (stayOnSuccess) {
+        return;
+      }
       if (data.actor.staffRole === 'SYSTEM_ADMIN') {
-        router.push('/platform');
-      } else if (data.actor.staffRole === 'FACILITY_ADMIN') {
         router.push('/admin');
+      } else if (data.actor.staffRole === 'FACILITY_ADMIN') {
+        router.push('/governance');
       } else {
         router.push('/clinician');
       }
@@ -106,7 +124,13 @@ export function StaffMfaAuthCard() {
             disabled={busy || totpCode.trim().length !== 6}
             className="inline-flex h-[46px] w-full items-center justify-center gap-2 rounded-[10px] bg-[#0F766E] text-[14px] font-semibold text-white transition-colors hover:bg-[#0B5D56] disabled:cursor-not-allowed disabled:bg-[#E1E8EC] disabled:text-[#475569]"
           >
-            <span>{busy ? 'Authenticating...' : 'Verify MFA & Open Console'}</span>
+            <span>
+              {busy
+                ? 'Authenticating...'
+                : isSuperAdminFlow
+                  ? 'Verify MFA & Open Admin Console'
+                  : 'Verify MFA & Open Console'}
+            </span>
             <ArrowRight className="h-4 w-4" aria-hidden="true" />
           </button>
         </form>
@@ -147,21 +171,29 @@ export function StaffMfaAuthCard() {
             <Building2 className="h-[18px] w-[18px]" aria-hidden="true" />
           </span>
           <span className="text-[10px] font-semibold tracking-[0.09em] text-[#0F4C5C]">
-            HOSPITAL CLINICAL TEAM
+            {isSuperAdminFlow ? 'PLATFORM SUPER-ADMIN' : 'HOSPITAL CLINICAL TEAM'}
           </span>
         </div>
 
         <h2 className="font-heading text-[31px] font-bold leading-tight tracking-tight text-[#0F172A]">
-          Hospital staff sign-in
+          {isSuperAdminFlow ? 'Super Admin sign-in' : 'Hospital staff sign-in'}
         </h2>
         <p className="text-[14px] text-[#475569]">
-          Facility-scoped authentication. MFA verification is required after sign-in.
+          {isSuperAdminFlow
+            ? 'Platform-level authentication for multi-tenant provisioning. SYSTEM_ADMIN MFA required.'
+            : 'Facility-scoped authentication. MFA verification is required after sign-in.'}
         </p>
       </div>
 
       <div className="rounded-[10px] border border-[#DDE5EB] bg-[#F8FAFC] p-3 text-xs text-[#475569]">
-        <p className="font-semibold text-[#0F4C5C]">Sign in with Hospital SSO</p>
-        <p className="mt-0.5">OIDC / SAML · MFA required after SSO (use facility slug below for local dev).</p>
+        <p className="font-semibold text-[#0F4C5C]">
+          {isSuperAdminFlow ? 'Root Developer Control Plane' : 'Sign in with Hospital SSO'}
+        </p>
+        <p className="mt-0.5">
+          {isSuperAdminFlow
+            ? 'Use dev.admin@wellnest.local (facility slug: wellnest-pilot) with your 6-digit TOTP authenticator.'
+            : 'OIDC / SAML · MFA required after SSO (use facility slug below for local dev).'}
+        </p>
       </div>
 
       <form onSubmit={handleContinueCredentials} className="space-y-3.5">
@@ -184,7 +216,7 @@ export function StaffMfaAuthCard() {
               type="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              placeholder="dr.rao@wellnest.local"
+              placeholder={isSuperAdminFlow ? 'dev.admin@wellnest.local' : 'dr.rao@wellnest.local'}
               className="w-full text-[13px] text-[#0F172A] placeholder:text-[#59687A] focus:outline-none"
             />
           </div>

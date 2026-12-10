@@ -16,6 +16,8 @@ import {
   X,
 } from 'lucide-react';
 import type { StaffRole } from '@wellnest/validation';
+import { AuthSplitShell } from '@/components/auth/AuthSplitShell';
+import { StaffMfaAuthCard } from '@/components/auth/StaffMfaAuthCard';
 import { useAuth } from '@/components/providers/AuthProvider';
 import { wellnestApi } from '@/lib/api-client';
 import {
@@ -337,7 +339,7 @@ export function PlatformConsoleWorkspace() {
     );
   }
 
-  if (!isSystemAdmin || !session) {
+  if (session && session.actor.kind === 'STAFF' && !isSystemAdmin) {
     return (
       <div className="flex min-h-screen flex-col items-center justify-center bg-[#f1f5f9] px-4">
         <div className="w-full max-w-md rounded-[9px] border border-[#e2e8f0] bg-white p-7 shadow-sm">
@@ -345,31 +347,49 @@ export function PlatformConsoleWorkspace() {
             <Terminal className="h-5 w-5" aria-hidden="true" />
           </div>
           <h1 className="font-heading text-2xl font-semibold text-[#0f172a]">
-            Platform Developer (`SYSTEM_ADMIN`) Required
+            Platform Super-Admin (`SYSTEM_ADMIN`) Required
           </h1>
           <p className="mt-2 text-sm text-[#475569]">
-            Multi-tenant hospital creation, cross-tenant staff provisioning, and pilot conversions
-            require a <strong>SYSTEM_ADMIN</strong> MFA session.
-          </p>
-          <p className="mt-2 rounded bg-[#f8fafc] p-2.5 font-mono text-xs text-[#334155]">
-            Dev Seed: dev.admin@wellnest.local (Slug: wellnest-pilot)
+            You are signed in as facility staff (<strong>{session.actor.staffRole}</strong>). Multi-tenant
+            hospital provisioning requires a <strong>SYSTEM_ADMIN</strong> session.
           </p>
           <div className="mt-5 flex flex-wrap gap-3">
             <Link
-              href="/login?mode=staff"
+              href={session.actor.staffRole === 'FACILITY_ADMIN' ? '/governance' : '/clinician'}
               className="inline-flex min-h-[44px] items-center justify-center rounded-[7px] bg-[#0f766e] px-5 text-sm font-semibold text-white hover:bg-[#0d625b]"
             >
-              Sign In with Staff MFA
+              Open Facility Console
             </Link>
-            <Link
-              href="/admin"
-              className="inline-flex min-h-[44px] items-center justify-center rounded-[7px] border border-[#e2e8f0] bg-white px-4 text-sm font-medium text-[#475569]"
+            <button
+              type="button"
+              onClick={() => void logout()}
+              className="inline-flex min-h-[44px] items-center justify-center rounded-[7px] border border-[#e2e8f0] bg-white px-4 text-sm font-medium text-[#475569] hover:text-[#0f172a]"
             >
-              Facility Governance
-            </Link>
+              Sign In as Super Admin
+            </button>
           </div>
         </div>
       </div>
+    );
+  }
+
+  if (!isSystemAdmin || !session) {
+    return (
+      <AuthSplitShell
+        eyebrow="PLATFORM SUPER-ADMIN"
+        headlineLine1="Multi-tenant"
+        headlineLine2="platform control."
+        subtitle="Provision hospital facilities, clinical teams, MFA-enforced staff rosters, and review pilot inquiries across tenants."
+        highlights={['SYSTEM_ADMIN MFA enforced', 'Cross-tenant governance']}
+        topAction={{
+          label: 'Hospital staff console',
+          href: '/login?mode=staff',
+        }}
+        footerExtraLink={{ label: 'Patient portal', href: '/login' }}
+        backToLanding
+      >
+        <StaffMfaAuthCard variant="SUPER_ADMIN" stayOnSuccess />
+      </AuthSplitShell>
     );
   }
 
@@ -424,10 +444,10 @@ export function PlatformConsoleWorkspace() {
             ✓ Root MFA Verified
           </span>
           <Link
-            href="/admin"
+            href="/governance"
             className="rounded-[6px] border border-white/20 px-2.5 py-1.5 text-xs font-medium text-[#e2e8f0] hover:bg-[#1e293b]"
           >
-            Audit Ledger (/admin)
+            Audit Ledger (/governance)
           </Link>
           <Link
             href="/clinician"
@@ -1027,10 +1047,10 @@ export function PlatformConsoleWorkspace() {
                   Open Clinician Console (/clinician)
                 </Link>
                 <Link
-                  href="/admin"
+                  href="/governance"
                   className="rounded-[6px] border border-[#e2e8f0] bg-[#f8fafc] px-3 py-2 font-semibold text-[#0f172a] hover:bg-[#f0fdfa]"
                 >
-                  Open Facility Audit Ledger (/admin)
+                  Open Facility Audit Ledger (/governance)
                 </Link>
                 <Link
                   href="/patient"

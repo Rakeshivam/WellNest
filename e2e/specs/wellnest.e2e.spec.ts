@@ -192,18 +192,21 @@ test.describe('Wellnest End-to-End Platform Workflows', () => {
     await expect(page.getByText(encounterRef)).toBeVisible();
   });
 
-  test('platform developer console authenticates SYSTEM_ADMIN with MFA and displays pilot tenants', async ({
+  test('admin route renders Super Admin login directly and opens multi-tenant console after MFA', async ({
     page,
   }) => {
-    await page.goto('/login?mode=staff');
-    await page.getByPlaceholder('dr.rao@wellnest.local').fill('dev.admin@wellnest.local');
+    await page.goto('/admin');
+    await expect(page.getByRole('heading', { name: 'Super Admin sign-in' })).toBeVisible();
+
+    await page.getByPlaceholder('dev.admin@wellnest.local').fill('dev.admin@wellnest.local');
     await page.getByPlaceholder('••••••••••••').fill(DEV_STAFF_PASSWORD);
     await page.getByRole('button', { name: 'Continue with staff email' }).click();
 
     await page.getByPlaceholder('••••••').fill(generateTotpCode(DEV_STAFF_TOTP_SECRET));
-    await page.getByRole('button', { name: 'Verify MFA & Open Console' }).click();
+    await page.getByRole('button', { name: 'Verify MFA & Open Admin Console' }).click();
 
-    await page.waitForURL('**/platform');
     await expect(page.getByText('Wellnest Pilot General Hospital').first()).toBeVisible();
+    await page.goto('/platform');
+    await page.waitForURL('**/admin');
   });
 });

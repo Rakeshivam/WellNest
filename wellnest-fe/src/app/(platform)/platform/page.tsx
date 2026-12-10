@@ -1,5 +1,5 @@
-import { PlatformConsoleWorkspace } from '@/components/platform/PlatformConsoleWorkspace';
+import { redirect } from 'next/navigation';
 
-export default function PlatformAdminPage() {
-  return <PlatformConsoleWorkspace />;
+export default function LegacyPlatformRedirectPage() {
+  redirect('/admin');
 }

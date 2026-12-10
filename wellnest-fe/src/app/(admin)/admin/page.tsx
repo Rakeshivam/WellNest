@@ -1,5 +1,5 @@
-import { ConsoleWorkspace } from '@/components/console/ConsoleWorkspace';
+import { PlatformConsoleWorkspace } from '@/components/platform/PlatformConsoleWorkspace';
 
-export default function AdminGovernancePage() {
-  return <ConsoleWorkspace initialTab="GOVERNANCE" />;
+export default function SuperAdminPage() {
+  return <PlatformConsoleWorkspace />;
 }
