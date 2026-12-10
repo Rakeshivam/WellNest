@@ -1,4 +1,5 @@
 import * as Notifications from 'expo-notifications';
+import { isWebBrowserRuntime } from '../storage/webRuntime';
 
 export interface LocalReminderInput {
   readonly id: string;
@@ -33,6 +34,10 @@ export function buildLocalReminderNotificationContent(item: LocalReminderInput):
 export async function syncLocalMedicineReminders(
   items: readonly LocalReminderInput[],
 ): Promise<void> {
+  if (isWebBrowserRuntime()) {
+    return;
+  }
+
   const perms = await Notifications.getPermissionsAsync();
   if (perms.status !== 'granted') {
     const requested = await Notifications.requestPermissionsAsync();
@@ -62,5 +67,8 @@ export async function syncLocalMedicineReminders(
 }
 
 export async function cancelAllWellnestReminders(): Promise<void> {
+  if (isWebBrowserRuntime()) {
+    return;
+  }
   await Notifications.cancelAllScheduledNotificationsAsync().catch(() => undefined);
 }

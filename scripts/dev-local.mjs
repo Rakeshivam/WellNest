@@ -8,6 +8,7 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const rootDir = path.resolve(__dirname, '..');
 
 const PG_CTL = 'C:\\Program Files\\PostgreSQL\\18\\bin\\pg_ctl.exe';
+const PG_ISREADY = 'C:\\Program Files\\PostgreSQL\\18\\bin\\pg_isready.exe';
 const PG_PORT = 5433;
 const REDIS_PORT = 6379;
 const BE_PORT = 4000;
@@ -37,6 +38,23 @@ async function waitForPort(port, timeoutMs = 15000) {
   const start = Date.now();
   while (Date.now() - start < timeoutMs) {
     if (await isPortOpen(port)) return true;
+    await new Promise((r) => setTimeout(r, 400));
+  }
+  return false;
+}
+
+async function waitForPostgresReady(timeoutMs = 25000) {
+  const start = Date.now();
+  while (Date.now() - start < timeoutMs) {
+    if (existsSync(PG_ISREADY)) {
+      const check = spawnSync(PG_ISREADY, ['-h', '127.0.0.1', '-p', String(PG_PORT)], {
+        cwd: rootDir,
+        stdio: 'ignore',
+      });
+      if (check.status === 0) return true;
+    } else if (await isPortOpen(PG_PORT)) {
+      return true;
+    }
     await new Promise((r) => setTimeout(r, 400));
   }
   return false;
@@ -79,7 +97,7 @@ async function ensurePostgres() {
   });
   child.unref();
 
-  const ready = await waitForPort(PG_PORT, 20000);
+  const ready = await waitForPostgresReady(25000);
   if (!ready) {
     console.error(`[DB] PostgreSQL did not listen on port ${PG_PORT} in time. Check ${logFile}`);
     process.exit(1);

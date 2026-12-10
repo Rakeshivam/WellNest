@@ -36,6 +36,9 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     ],
   },
   plugins: ['expo-router', 'expo-secure-store'],
+  web: {
+    bundler: 'metro',
+  },
   experiments: {
     typedRoutes: true,
   },

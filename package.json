@@ -10,6 +10,8 @@
   "scripts": {
     "dev": "node scripts/dev-local.mjs",
     "dev:mobile": "pnpm --filter @wellnest/mobile start",
+    "dev:mobile:web": "pnpm --filter @wellnest/mobile web",
+    "web": "pnpm --filter @wellnest/mobile web",
     "dev:worker": "pnpm --filter @wellnest/be worker:dev",
     "build": "pnpm -r build",
     "lint": "pnpm -r lint",

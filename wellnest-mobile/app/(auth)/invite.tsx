@@ -32,7 +32,7 @@ export default function WelcomeOnboardingScreen() {
     deepLinkCode ? 'CLINIC_INVITE' : 'CLINIC_INVITE',
   );
   const [inviteCode, setInviteCode] = useState(
-    (typeof deepLinkCode === 'string' && deepLinkCode) || 'WN-2486',
+    typeof deepLinkCode === 'string' ? deepLinkCode : '',
   );
   const [dobInput, setDobInput] = useState('1988-04-12');
 
@@ -61,7 +61,12 @@ export default function WelcomeOnboardingScreen() {
           fullName: fullName.trim() || undefined,
         },
       });
-      if (error || !data) throw new Error('Could not send verification code.');
+      if (error || !data) {
+        const msg =
+          (error as { message?: string } | undefined)?.message ??
+          'Could not send verification code.';
+        throw new Error(msg);
+      }
       return data;
     },
     onSuccess: (data) => {

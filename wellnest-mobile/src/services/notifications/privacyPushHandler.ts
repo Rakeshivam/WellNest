@@ -15,6 +15,9 @@ export interface LockScreenNotificationPreview {
  * relevant episode for authenticated retrieval.
  */
 export function registerPrivacyNotificationHandler(): void {
+  if (Platform.OS === 'web') {
+    return;
+  }
   Notifications.setNotificationHandler({
     handleNotification: async () => ({
       shouldShowBanner: true,
@@ -51,6 +54,9 @@ export function buildPrivateLockScreenNotificationPreview(
  * supported by the runtime, and registers it with the backend notification registry.
  */
 export async function registerDevicePushToken(): Promise<string | null> {
+  if (Platform.OS === 'web') {
+    return null;
+  }
   try {
     const currentPerm = await Notifications.getPermissionsAsync();
     let status = currentPerm.status;
@@ -74,7 +80,7 @@ export async function registerDevicePushToken(): Promise<string | null> {
       return null;
     }
 
-    const platform = Platform.OS === 'ios' ? 'IOS' : Platform.OS === 'web' ? 'WEB' : 'ANDROID';
+    const platform = Platform.OS === 'ios' ? 'IOS' : 'ANDROID';
     const deviceLabel =
       typeof Constants.deviceName === 'string' && Constants.deviceName.trim().length >= 2
         ? Constants.deviceName.trim().slice(0, 120)
