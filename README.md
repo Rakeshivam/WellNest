@@ -214,6 +214,9 @@ pnpm contracts:generate # Sync OpenAPI 3.1 schema + typed client
 
 ---
 
-## License & Author
+## Community, Security & License
 
-Built by **Rakesh Kushwaha** — [GitHub](https://github.com/Rakeshivam/WellNest).
+- **License:** [MIT License](LICENSE) — Copyright (c) 2026 **Rakesh Kushwaha** ([GitHub](https://github.com/Rakeshivam/WellNest))
+- **Security Policy:** [SECURITY.md](SECURITY.md) — Responsible disclosure & clinical safety boundaries
+- **Contributing Guide:** [CONTRIBUTING.md](CONTRIBUTING.md) — Setup, contract sync, and PR checklists
+- **Code of Conduct:** [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) — Contributor Covenant v2.1

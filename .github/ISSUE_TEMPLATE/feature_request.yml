@@ -1,0 +1,26 @@
+name: Feature Request
+description: Propose an enhancement or architectural improvement for Wellnest.
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem or Motivation
+      description: What patient, clinician, or engineering workflow gap does this solve?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed Solution
+      description: Describe the expected UX, API contract, or architecture changes.
+    validations:
+      required: true
+  - type: checkboxes
+    id: safety-boundary
+    attributes:
+      label: Clinical Boundary Check
+      options:
+        - label: This proposal keeps Wellnest non-diagnostic, non-prescribing, and preserves human clinician review gates.
+          required: true

@@ -1,0 +1,47 @@
+name: Bug Report
+description: Report a bug or UX issue using synthetic data only (never real patient records).
+title: "[Bug]: "
+labels: ["bug", "triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for helping improve **Wellnest**.
+        **Important:** Never include real patient names, medical records, secrets, or credentials. For security vulnerabilities, please follow `SECURITY.md` instead of opening a public issue.
+  - type: dropdown
+    id: component
+    attributes:
+      label: Affected Component
+      options:
+        - wellnest-fe (Web Portal / Admin / Clinician Console)
+        - wellnest-be (Backend API / Worker / PostgreSQL RLS)
+        - wellnest-mobile (Expo Mobile App)
+        - packages/* (Validation / Contracts / Tokens)
+        - infra / ci / docs
+    validations:
+      required: true
+  - type: textarea
+    id: description
+    attributes:
+      label: Describe the bug
+      description: Clear summary of what went wrong and what you expected instead.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce (using synthetic seed data)
+      placeholder: |
+        1. Start local stack with `pnpm dev`
+        2. Sign in with seed fixture...
+        3. Observe error...
+    validations:
+      required: true
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment
+      placeholder: |
+        - OS:
+        - Node / pnpm version:
+        - Browser / Expo SDK:

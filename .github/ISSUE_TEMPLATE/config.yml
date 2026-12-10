@@ -1,0 +1,5 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Report a Security Vulnerability
+    url: https://github.com/Rakeshivam/WellNest/security/advisories/new
+    about: Report RLS, authentication, or clinical-safety vulnerabilities privately per SECURITY.md.
