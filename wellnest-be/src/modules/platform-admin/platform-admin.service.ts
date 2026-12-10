@@ -11,13 +11,17 @@ import {
   generateOpaqueToken,
   hashPassword,
 } from '../../common/security/crypto.util';
+import { loadEnv } from '../../config/env';
 import { DatabaseService } from '../../database/database.service';
 import {
   auditEvents,
   careEpisodes,
   careTeams,
+  documentAssets,
   facilities,
   hospitalPilotRequests,
+  integrationEvents,
+  notificationDeliveries,
   patientLinks,
   questions,
   staffUsers,
@@ -97,6 +101,11 @@ export class PlatformAdminService {
       .from(hospitalPilotRequests)
       .orderBy(desc(hospitalPilotRequests.createdAt));
 
+    let totalAuditEvents = 0;
+    let totalDocuments = 0;
+    let totalNotifications = 0;
+    let totalIntegrationEvents = 0;
+
     const tenants = [];
     for (const facility of allFacilities) {
       const counts = await this.database.runInTenantTransaction(
@@ -114,6 +123,18 @@ export class PlatformAdminService {
             .select({ count: sql<number>`count(*)::int` })
             .from(auditEvents)
             .where(eq(auditEvents.facilityId, facility.id));
+          const docCountRow = await tx
+            .select({ count: sql<number>`count(*)::int` })
+            .from(documentAssets)
+            .where(eq(documentAssets.facilityId, facility.id));
+          const notifCountRow = await tx
+            .select({ count: sql<number>`count(*)::int` })
+            .from(notificationDeliveries)
+            .where(eq(notificationDeliveries.facilityId, facility.id));
+          const intCountRow = await tx
+            .select({ count: sql<number>`count(*)::int` })
+            .from(integrationEvents)
+            .where(eq(integrationEvents.facilityId, facility.id));
 
           return {
             episodeCount: epRows.length,
@@ -121,9 +142,17 @@ export class PlatformAdminService {
               (q) => q.status === 'OPEN' || q.status === 'ASSIGNED' || q.status === 'ESCALATED',
             ).length,
             auditEventsCount: Number(auditCountRow[0]?.count ?? 0),
+            docCount: Number(docCountRow[0]?.count ?? 0),
+            notifCount: Number(notifCountRow[0]?.count ?? 0),
+            integrationCount: Number(intCountRow[0]?.count ?? 0),
           };
         },
       );
+
+      totalAuditEvents += counts.auditEventsCount;
+      totalDocuments += counts.docCount;
+      totalNotifications += counts.notifCount;
+      totalIntegrationEvents += counts.integrationCount;
 
       const facilityStaff = allStaff.filter((s) => s.facilityId === facility.id);
       const facilityTeams = allTeams.filter((t) => t.facilityId === facility.id);
@@ -149,6 +178,7 @@ export class PlatformAdminService {
       });
     }
 
+    const env = loadEnv();
     return {
       telemetry: {
         totalFacilities: allFacilities.length,
@@ -158,6 +188,12 @@ export class PlatformAdminService {
         pendingPilotRequests: pilotRows.filter((p) => p.status === 'NEW').length,
         databaseStatus: dbStatus,
         redisStatus,
+        totalAuditEvents,
+        totalDocuments,
+        totalNotifications,
+        totalIntegrationEvents,
+        smtpEndpoint: `${env.SMTP_HOST}:${env.SMTP_PORT}`,
+        objectStorageMode: env.S3_BUCKET ? `S3 (${env.S3_BUCKET})` : 'Local Encrypted Store',
       },
       tenants,
       pilotRequests: pilotRows.map((p) => ({

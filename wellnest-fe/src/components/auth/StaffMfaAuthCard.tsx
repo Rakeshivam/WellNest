@@ -194,6 +194,35 @@ export function StaffMfaAuthCard({
             ? 'Use dev.admin@wellnest.local (facility slug: wellnest-pilot) with your 6-digit TOTP authenticator.'
             : 'OIDC / SAML · MFA required after SSO (use facility slug below for local dev).'}
         </p>
+        {process.env.NODE_ENV !== 'production' && (
+          <div className="mt-2.5 flex flex-wrap items-center gap-1.5 border-t border-[#E2E8F0] pt-2">
+            <span className="font-semibold text-[#0F766E]">Quick fill (dev):</span>
+            {(isSuperAdminFlow
+              ? [{ label: 'Super Admin', email: 'dev.admin@wellnest.local' }]
+              : [
+                  { label: 'Clinician', email: 'dr.rao@wellnest.local' },
+                  { label: 'Pharmacist', email: 'priya.shah@wellnest.local' },
+                  { label: 'Facility Admin', email: 'olivia.chen@wellnest.local' },
+                ]
+            ).map((preset) => (
+              <button
+                key={preset.email}
+                type="button"
+                onClick={() => {
+                  setFacilitySlug('wellnest-pilot');
+                  setEmail(preset.email);
+                  setPassword('WellnestDoc#2026');
+                }}
+                className="rounded border border-[#CBD5E1] bg-white px-2 py-0.5 text-[11px] font-medium text-[#0F4C5C] hover:bg-[#ECFDF5]"
+              >
+                {preset.label}
+              </button>
+            ))}
+            <span className="ml-auto font-mono text-[10px] text-[#64748B]">
+              TOTP: JBSWY3DPEHPK3PXP
+            </span>
+          </div>
+        )}
       </div>
 
       <form onSubmit={handleContinueCredentials} className="space-y-3.5">

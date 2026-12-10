@@ -24,6 +24,7 @@ import {
 import { WellnestDialog } from '@/components/ui/WellnestDialog';
 import { WellnestHeader } from '@/components/ui/WellnestHeader';
 import { mobileApi } from '@/lib/api';
+import { getLocaleTag, useMobileI18n } from '@/lib/i18n';
 import {
   useCaregiverGrantsQuery,
   useEpisodeOverviewQuery,
@@ -62,19 +63,20 @@ function toggleScopeList(
   } else {
     nextSet.delete(target);
   }
-  // Always keep at least VIEW_PLAN when saving a grant update
   if (nextSet.size === 0) nextSet.add('VIEW_PLAN');
   return Array.from(nextSet);
 }
 
 /**
- * Clinical lead contact, caregiver sharing invitations, granular permission toggles
- * (View Plan, Tasks, Hide Meds), expiry extension, revocation, and shared-episodes switcher.
+ * Clinical lead contact (when a hospital episode is linked), caregiver sharing
+ * invitations, granular Hide-Meds toggles, expiry extension, revocation, and switcher.
  */
 export default function CareTeamAndCaregiverAccessScreen() {
   const router = useRouter();
   const queryClient = useQueryClient();
   const { actor, selectedEpisodeId, setSelectedEpisodeId } = useMobileAuth();
+  const { lang, copy } = useMobileI18n();
+  const localeTag = getLocaleTag(lang);
 
   const [inviteOpen, setInviteOpen] = useState(false);
   const [caregiverName, setCaregiverName] = useState('');
@@ -92,8 +94,8 @@ export default function CareTeamAndCaregiverAccessScreen() {
   const primaryEpisodeId = selectedEpisodeId ?? myEpisodesQuery.data?.[0]?.episodeId ?? null;
   const overviewQuery = useEpisodeOverviewQuery(primaryEpisodeId);
 
-  const leadClinician = overviewQuery.data?.leadClinicianName ?? 'Dr Meera Shah';
-  const facilityName = overviewQuery.data?.facilityName ?? 'Lotus Clinic';
+  const leadClinician = overviewQuery.data?.leadClinicianName ?? null;
+  const facilityName = overviewQuery.data?.facilityName ?? null;
   const emergencyPhone = overviewQuery.data?.emergencyPhone ?? '108';
 
   const inviteMutation = useMutation({
@@ -113,14 +115,18 @@ export default function CareTeamAndCaregiverAccessScreen() {
           expiresAt,
         },
       });
-      if (error || !data) throw new Error('Check caregiver name and email/phone.');
+      if (error || !data) throw new Error(copy.caregivers.caregiverContactPlaceholder);
       return data;
     },
     onSuccess: async (created) => {
       setCaregiverName('');
       setCaregiverContact('');
       setInviteOpen(false);
-      setFeedback(`Invited ${created.caregiverName} with scoped time-bounded permissions.`);
+      setFeedback(
+        lang === 'hi'
+          ? `${created.caregiverName} को सीमित अनुमति के साथ आमंत्रित किया गया।`
+          : `Invited ${created.caregiverName} with selected permissions.`,
+      );
       await queryClient.invalidateQueries({ queryKey: ['mobile-caregiver-grants'] });
     },
     onError: (err: Error) => setFeedback(err.message),
@@ -139,7 +145,7 @@ export default function CareTeamAndCaregiverAccessScreen() {
           expiresAt: params.expiresAt,
         },
       });
-      if (error) throw new Error('Could not update caregiver permissions.');
+      if (error) throw new Error('Update failed.');
     },
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: ['mobile-caregiver-grants'] });
@@ -152,10 +158,10 @@ export default function CareTeamAndCaregiverAccessScreen() {
       const { error } = await mobileApi.DELETE('/v1/caregivers/grants/{id}', {
         params: { path: { id: grantId } },
       });
-      if (error) throw new Error('Could not revoke caregiver grant.');
+      if (error) throw new Error('Revoke failed.');
     },
     onSuccess: async () => {
-      setFeedback('Caregiver access revoked immediately.');
+      setFeedback(copy.caregivers.revokedFeedback);
       await queryClient.invalidateQueries({ queryKey: ['mobile-caregiver-grants'] });
     },
     onError: (err: Error) => setFeedback(err.message),
@@ -170,51 +176,56 @@ export default function CareTeamAndCaregiverAccessScreen() {
 
       <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
         <PageIntro
-          eyebrow="YOUR CIRCLE OF CARE"
-          title="Caregiver access"
-          subtitle="Share only what feels right."
+          eyebrow={copy.caregivers.eyebrow}
+          title={copy.caregivers.title}
+          subtitle={copy.caregivers.subtitle}
         />
 
-        <WellnestCard tone="white">
-          <View style={styles.doctorProfile}>
-            <Image
-              source={careMedia.doctorPortrait}
-              style={styles.doctorPortrait}
-              accessibilityLabel={`${leadClinician} portrait`}
-            />
-            <View style={styles.doctorCopy}>
-              <Text style={styles.doctorName}>{leadClinician}</Text>
-              <Text style={styles.doctorMeta}>{`Lead clinician · ${facilityName}`}</Text>
+        {primaryEpisodeId && leadClinician && facilityName ? (
+          <WellnestCard tone="white">
+            <View style={styles.doctorProfile}>
+              <Image
+                source={careMedia.doctorPortrait}
+                style={styles.doctorPortrait}
+                accessibilityLabel={leadClinician}
+              />
+              <View style={styles.doctorCopy}>
+                <Text style={styles.doctorName}>{leadClinician}</Text>
+                <Text style={styles.doctorMeta}>
+                  {`${copy.caregivers.leadClinicianLabel} · ${facilityName}`}
+                </Text>
+              </View>
             </View>
-          </View>
-          <WellnestButton
-            label="Contact clinic"
-            variant="outlined"
-            onPress={() => void Linking.openURL(`tel:${emergencyPhone}`)}
-          />
-        </WellnestCard>
+            <WellnestButton
+              label={copy.caregivers.contactClinicBtn}
+              variant="outlined"
+              onPress={() => void Linking.openURL(`tel:${emergencyPhone}`)}
+            />
+          </WellnestCard>
+        ) : (
+          <WellnestCard tone="mint">
+            <Text style={styles.emptyTitle}>{copy.caregivers.noClinicYetTitle}</Text>
+            <Text style={styles.emptyMeta}>{copy.caregivers.noClinicYetBody}</Text>
+          </WellnestCard>
+        )}
 
         <ActionListRow
           icon={<PhoneCall size={18} color={mobileTheme.colors.teal} strokeWidth={2.2} />}
-          title="Emergency assistance"
-          subtitle={`Call ${emergencyPhone} for emergencies`}
+          title={copy.caregivers.emergencyTitle}
+          subtitle={`${copy.caregivers.emergencySubPrefix} ${emergencyPhone}`}
           onPress={() => void Linking.openURL(`tel:${emergencyPhone}`)}
         />
 
-        <WellnestButton label="Invite a family caregiver" onPress={() => setInviteOpen(true)} />
+        <WellnestButton label={copy.caregivers.inviteBtn} onPress={() => setInviteOpen(true)} />
 
-        <Text style={styles.revokeNote}>
-          Revoking takes effect immediately. Family members can no longer view hidden items or your care plan.
-        </Text>
+        <Text style={styles.revokeNote}>{copy.caregivers.revokeImmediateNote}</Text>
 
         {feedback ? <Text style={styles.feedbackText}>{feedback}</Text> : null}
 
         {activeGrants.length === 0 ? (
           <WellnestCard tone="white">
-            <Text style={styles.emptyTitle}>No active family caregivers yet</Text>
-            <Text style={styles.emptyMeta}>
-              Invite a trusted family member and decide whether medicines should stay private.
-            </Text>
+            <Text style={styles.emptyTitle}>{copy.caregivers.emptyGrantsTitle}</Text>
+            <Text style={styles.emptyMeta}>{copy.caregivers.emptyGrantsBody}</Text>
           </WellnestCard>
         ) : (
           activeGrants.map((grant) => {
@@ -231,14 +242,14 @@ export default function CareTeamAndCaregiverAccessScreen() {
                   <View style={styles.doctorCopy}>
                     <Text style={styles.caregiverName}>{grant.caregiverName}</Text>
                     <Text style={styles.caregiverMeta}>
-                      {`${grant.caregiverContact} · Active access`}
+                      {`${grant.caregiverContact} · ${copy.caregivers.activeAccessLabel}`}
                     </Text>
                   </View>
                 </View>
 
                 <WellnestSwitchRow
-                  title="View Plan"
-                  subtitle="Read discharge instructions"
+                  title={copy.caregivers.viewPlanTitle}
+                  subtitle={copy.caregivers.viewPlanSub}
                   value={viewPlanEnabled}
                   disabled={updateGrantMutation.isPending}
                   onValueChange={(next) =>
@@ -250,8 +261,8 @@ export default function CareTeamAndCaregiverAccessScreen() {
                 />
 
                 <WellnestSwitchRow
-                  title="Tasks"
-                  subtitle="Help with your daily care checklist"
+                  title={copy.caregivers.tasksTitle}
+                  subtitle={copy.caregivers.tasksSub}
                   value={tasksEnabled}
                   disabled={updateGrantMutation.isPending}
                   onValueChange={(next) =>
@@ -263,8 +274,8 @@ export default function CareTeamAndCaregiverAccessScreen() {
                 />
 
                 <WellnestSwitchRow
-                  title="Hide Meds"
-                  subtitle="Medicines stay private from this caregiver"
+                  title={copy.caregivers.hideMedsTitle}
+                  subtitle={copy.caregivers.hideMedsSub}
                   value={medsHidden}
                   disabled={updateGrantMutation.isPending}
                   onValueChange={(hideNext) =>
@@ -285,22 +296,22 @@ export default function CareTeamAndCaregiverAccessScreen() {
                   }
                   style={styles.expiryBox}
                 >
-                  <Text style={styles.expiryLabel}>Access expires</Text>
+                  <Text style={styles.expiryLabel}>{copy.caregivers.accessExpiresLabel}</Text>
                   <Text style={styles.expiryValue}>
                     {`${
                       grant.expiresAt
-                        ? new Date(grant.expiresAt).toLocaleDateString('en-IN', {
+                        ? new Date(grant.expiresAt).toLocaleDateString(localeTag, {
                             day: '2-digit',
                             month: 'short',
                             year: 'numeric',
                           })
-                        : '14 days'
-                    }  ·  Extend 14d`}
+                        : ''
+                    }  ·  ${copy.caregivers.extend14d}`}
                   </Text>
                 </Pressable>
 
                 <WellnestButton
-                  label="Revoke Access"
+                  label={copy.caregivers.revokeBtn}
                   variant="dangerOutline"
                   disabled={revokeGrantMutation.isPending}
                   onPress={() => revokeGrantMutation.mutate(grant.id)}
@@ -312,13 +323,13 @@ export default function CareTeamAndCaregiverAccessScreen() {
 
         {sharedEpisodes.length > 0 ? (
           <WellnestCard tone="mint">
-            <Text style={styles.caregiverName}>Caring for Family (Shared with You)</Text>
+            <Text style={styles.caregiverName}>{copy.caregivers.sharedWithYouTitle}</Text>
             {sharedEpisodes.map((ep) => (
               <ActionListRow
                 key={ep.episodeId}
                 icon={<Users size={18} color={mobileTheme.colors.teal} strokeWidth={2.2} />}
                 title={`${ep.facilityName} · ${ep.pathway}`}
-                subtitle={`Granted: ${ep.grantedScopes.join(', ')}`}
+                subtitle={`${ep.grantedScopes.length} ${lang === 'hi' ? 'अनुमतियाँ सक्रिय' : 'permissions granted'}`}
                 onPress={() => {
                   setSelectedEpisodeId(ep.episodeId);
                   router.push('/(patient)');
@@ -331,53 +342,53 @@ export default function CareTeamAndCaregiverAccessScreen() {
 
       <WellnestDialog
         visible={inviteOpen}
-        title="Invite family caregiver"
-        subtitle="Set exact scopes and expiry. You can change or revoke access anytime."
-        primaryLabel={inviteMutation.isPending ? 'Inviting...' : 'Grant Scoped Access'}
+        title={copy.caregivers.dialogTitle}
+        subtitle={copy.caregivers.dialogSub}
+        primaryLabel={inviteMutation.isPending ? copy.common.sending : copy.caregivers.dialogSubmit}
         primaryDisabled={
           caregiverName.trim().length < 2 ||
           caregiverContact.trim().length < 5 ||
           inviteMutation.isPending
         }
         onPrimaryPress={() => inviteMutation.mutate()}
-        secondaryLabel="Cancel"
+        secondaryLabel={copy.common.cancel}
         onSecondaryPress={() => setInviteOpen(false)}
         onRequestClose={() => setInviteOpen(false)}
       >
         <WellnestInput
           value={caregiverName}
           onChangeText={setCaregiverName}
-          placeholder="Caregiver full name (e.g. Priya Sharma)"
-          accessibilityLabel="Caregiver full name"
+          placeholder={copy.caregivers.caregiverNamePlaceholder}
+          accessibilityLabel={copy.caregivers.caregiverNamePlaceholder}
         />
         <WellnestInput
           value={caregiverContact}
           onChangeText={setCaregiverContact}
           autoCapitalize="none"
-          placeholder="Phone or email (e.g. priya.sharma@wellnest.local)"
-          accessibilityLabel="Caregiver phone or email"
+          placeholder={copy.caregivers.caregiverContactPlaceholder}
+          accessibilityLabel={copy.caregivers.caregiverContactPlaceholder}
         />
 
         <WellnestSwitchRow
-          title="View Plan"
-          subtitle="Read discharge & recovery instructions"
+          title={copy.caregivers.allowPlanLabel}
+          subtitle={copy.caregivers.viewPlanSub}
           value={inviteViewPlan}
           onValueChange={setInviteViewPlan}
         />
         <WellnestSwitchRow
-          title="Tasks"
-          subtitle="Assist with recovery tasks"
+          title={copy.caregivers.allowTasksLabel}
+          subtitle={copy.caregivers.tasksSub}
           value={inviteTasks}
           onValueChange={setInviteTasks}
         />
         <WellnestSwitchRow
-          title="Hide Meds"
-          subtitle="Keep medicine schedule private"
+          title={copy.caregivers.hideMedsInviteLabel}
+          subtitle={copy.caregivers.hideMedsSub}
           value={inviteHideMeds}
           onValueChange={setInviteHideMeds}
         />
 
-        <Text style={styles.expiryLabel}>Access duration</Text>
+        <Text style={styles.expiryLabel}>{copy.caregivers.expiresInLabel}</Text>
         <View style={styles.expiryChipRow}>
           {([7, 14, 30] as const).map((days) => (
             <Pressable
@@ -388,7 +399,7 @@ export default function CareTeamAndCaregiverAccessScreen() {
               <Text
                 style={[styles.expiryChipText, expiryDays === days && styles.expiryChipTextActive]}
               >
-                {`${days} days`}
+                {lang === 'hi' ? `${days} दिन` : `${days} days`}
               </Text>
             </Pressable>
           ))}
@@ -452,6 +463,7 @@ const styles = StyleSheet.create({
   emptyMeta: {
     fontFamily: mobileTheme.fonts.bodyRegular,
     fontSize: 14,
+    lineHeight: 20,
     color: mobileTheme.colors.textMuted,
   },
   caregiverIdentity: {

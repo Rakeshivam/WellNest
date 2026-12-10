@@ -2,6 +2,7 @@ import { Lock } from 'lucide-react-native';
 import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { useMobileAuth } from '@/components/providers/MobileAuthProvider';
+import { useMobileI18n } from '@/lib/i18n';
 import { mobileTheme } from '@/theme/tokens';
 import { WellnestBrandMark } from './BrandMark';
 import { WellnestButton, WellnestCard } from './Controls';
@@ -12,6 +13,7 @@ import { WellnestButton, WellnestCard } from './Controls';
  */
 export function BiometricLockOverlay() {
   const { actor, isLocked, unlockWithBiometrics, signOut } = useMobileAuth();
+  const { lang, copy } = useMobileI18n();
   const [errorText, setErrorText] = useState<string | null>(null);
 
   if (!isLocked || !actor) return null;
@@ -23,30 +25,40 @@ export function BiometricLockOverlay() {
           <WellnestBrandMark />
           <View style={styles.lockPill}>
             <Lock size={14} color={mobileTheme.colors.teal} strokeWidth={2.2} />
-            <Text style={styles.lockPillText}>LOCKED FOR PRIVACY</Text>
+            <Text style={styles.lockPillText}>
+              {lang === 'hi' ? 'गोपनीयता लॉक' : 'LOCKED FOR PRIVACY'}
+            </Text>
           </View>
         </View>
 
-        <Text style={styles.heading}>Unlock WellNest</Text>
+        <Text style={styles.heading}>
+          {lang === 'hi' ? 'वेलनेस्ट अनलॉक करें' : 'Unlock Wellnest'}
+        </Text>
         <Text style={styles.body}>
-          {`Verify your device passcode or biometrics to view health records for ${actor.fullName}.`}
+          {lang === 'hi'
+            ? `${actor.fullName} की जानकारी देखने के लिए फ़ोन का पासकोड या फिंगरप्रिंट लगाएँ।`
+            : `Verify your device passcode or biometrics to view health records for ${actor.fullName}.`}
         </Text>
 
         {errorText ? <Text style={styles.errorText}>{errorText}</Text> : null}
 
         <WellnestButton
-          label="Unlock with Biometrics"
+          label={lang === 'hi' ? 'फ़ोन लॉक से खोलें' : 'Unlock with Biometrics'}
           onPress={() => {
             setErrorText(null);
             void unlockWithBiometrics().then((ok) => {
               if (!ok) {
-                setErrorText('Biometric check did not complete. Please try again.');
+                setErrorText(
+                  lang === 'hi'
+                    ? 'फ़ोन लॉक जाँच पूरी नहीं हो सकी। कृपया फिर प्रयास करें।'
+                    : 'Biometric check did not complete. Please try again.',
+                );
               }
             });
           }}
         />
         <WellnestButton
-          label="Sign out & wipe device"
+          label={copy.secondary.signOutBtn}
           variant="dangerOutline"
           onPress={() => void signOut()}
         />

@@ -3957,6 +3957,12 @@ export interface operations {
                             pendingPilotRequests: number;
                             databaseStatus: string;
                             redisStatus: string;
+                            totalAuditEvents: number;
+                            totalDocuments: number;
+                            totalNotifications: number;
+                            totalIntegrationEvents: number;
+                            smtpEndpoint: string;
+                            objectStorageMode: string;
                         };
                         tenants: {
                             id: string;

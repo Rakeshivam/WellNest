@@ -135,6 +135,14 @@ export function PatientPortalShell({
                   >
                     Accept clinic invite code
                   </Link>
+                  <Link
+                    href="/"
+                    onClick={() => setAccountMenuOpen(false)}
+                    className="flex items-center gap-2 rounded-lg px-3 py-2 text-xs font-medium text-[#526570] hover:bg-[#F8FAFC] hover:text-[#0F4C5C]"
+                  >
+                    <Home className="h-3.5 w-3.5" aria-hidden="true" />
+                    Wellnest landing page
+                  </Link>
                   <button
                     type="button"
                     onClick={() => void onLogout()}

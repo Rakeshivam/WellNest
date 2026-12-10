@@ -120,11 +120,54 @@ export const breakGlassRequestSchema = z.object({
   justification: z.string().trim().min(15).max(1000),
 });
 
-export const otpRequestSchema = z.object({
-  identifier: z.string().trim().min(5).max(150),
-  channel: z.enum(OTP_CHANNELS),
-  fullName: z.string().trim().min(2).max(120).optional(),
-});
+/**
+ * Normalizes email addresses (lowercase) and mobile phone numbers (10-digit Indian
+ * numbers prefixed with +91, punctuation stripped) consistently across OTP request & verify.
+ */
+export function normalizeOtpIdentifier(identifier: string, channel?: 'SMS' | 'EMAIL'): string {
+  const trimmed = identifier.trim();
+  if (channel === 'EMAIL' || trimmed.includes('@')) {
+    return trimmed.toLowerCase();
+  }
+  const compact = trimmed.replace(/[\s()-]/g, '');
+  if (/^[6-9]\d{9}$/.test(compact)) {
+    return `+91${compact}`;
+  }
+  return compact.toLowerCase();
+}
+
+export function isValidSmsPhone(identifier: string): boolean {
+  const compact = identifier.trim().replace(/[\s()-]/g, '');
+  return /^[6-9]\d{9}$/.test(compact) || /^\+[1-9]\d{9,14}$/.test(compact);
+}
+
+export const otpRequestSchema = z
+  .object({
+    identifier: z.string().trim().min(5).max(150),
+    channel: z.enum(OTP_CHANNELS),
+    fullName: z.string().trim().min(2).max(120).optional(),
+  })
+  .superRefine((data, ctx) => {
+    if (data.channel === 'EMAIL') {
+      if (!z.string().email().safeParse(data.identifier).success) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ['identifier'],
+          message: 'Enter a valid email address (for example: name@example.com).',
+        });
+      }
+      return;
+    }
+
+    if (!isValidSmsPhone(data.identifier)) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['identifier'],
+        message:
+          'Enter a valid 10-digit mobile number or international number with country code (for example: +91 9876543210).',
+      });
+    }
+  });
 
 export const otpVerifySchema = z.object({
   identifier: z.string().trim().min(5).max(150),

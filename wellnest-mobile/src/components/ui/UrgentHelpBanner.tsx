@@ -1,5 +1,6 @@
 import { PhoneCall } from 'lucide-react-native';
 import { Linking, Pressable, StyleSheet, Text, View } from 'react-native';
+import { useMobileI18n } from '@/lib/i18n';
 import { mobileTheme } from '@/theme/tokens';
 
 export interface UrgentHelpBannerProps {
@@ -13,44 +14,55 @@ export interface UrgentHelpBannerProps {
  */
 export function UrgentHelpBanner({
   emergencyPhone = '108',
-  facilityLabel = 'Clinic',
+  facilityLabel,
   variant = 'compact',
 }: UrgentHelpBannerProps) {
+  const { lang, copy } = useMobileI18n();
+  const safeFacility = facilityLabel ?? copy.common.clinicDefault;
   const dialEmergency = () => {
     void Linking.openURL(`tel:${emergencyPhone}`);
   };
 
   if (variant === 'compact') {
+    const callPhrase =
+      lang === 'hi'
+        ? `${copy.common.urgentHelpCompact} · ${emergencyPhone} / ${safeFacility} पर कॉल करें`
+        : `${copy.common.urgentHelpCompact} · Call ${emergencyPhone} / ${safeFacility}`;
     return (
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={`Urgent help, call ${emergencyPhone} or ${facilityLabel}`}
+        accessibilityLabel={callPhrase}
         onPress={dialEmergency}
         style={({ pressed }) => [styles.compactBanner, pressed && styles.pressed]}
       >
         <View style={styles.compactRow}>
           <PhoneCall size={18} color={mobileTheme.colors.textInverse} strokeWidth={2.2} />
-          <Text style={styles.compactText}>
-            {`Urgent help  ·  Call ${emergencyPhone} / ${facilityLabel}`}
-          </Text>
+          <Text style={styles.compactText}>{callPhrase}</Text>
         </View>
       </Pressable>
     );
   }
 
+  const expandedBody =
+    lang === 'hi'
+      ? `आपात स्थिति में तुरंत ${emergencyPhone} या अपने अस्पताल से बात करें। ऐप के सवाल 24 घंटे देखे नहीं जाते।`
+      : `Call ${emergencyPhone} or your clinic immediately. App questions are not monitored 24/7.`;
+  const buttonLabel =
+    lang === 'hi'
+      ? `${emergencyPhone} पर अभी कॉल करें`
+      : `Call ${emergencyPhone} now`;
+
   return (
     <View style={styles.expandedContainer} accessibilityRole="alert">
-      <Text style={styles.expandedTitle}>For emergencies, do not send a question.</Text>
-      <Text style={styles.expandedBody}>
-        {`Call ${emergencyPhone} or your clinic immediately. App questions are not monitored 24/7.`}
-      </Text>
+      <Text style={styles.expandedTitle}>{copy.common.emergencyTitle}</Text>
+      <Text style={styles.expandedBody}>{expandedBody}</Text>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={`Call emergency number ${emergencyPhone}`}
+        accessibilityLabel={buttonLabel}
         onPress={dialEmergency}
         style={({ pressed }) => [styles.expandedButton, pressed && styles.pressed]}
       >
-        <Text style={styles.expandedButtonText}>{`Call ${emergencyPhone} now`}</Text>
+        <Text style={styles.expandedButtonText}>{buttonLabel}</Text>
       </Pressable>
     </View>
   );

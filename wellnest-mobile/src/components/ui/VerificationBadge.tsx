@@ -1,59 +1,55 @@
 import { StyleSheet, Text, View } from 'react-native';
 import { wellnestColors } from '@wellnest/design-tokens';
+import { getVerificationBadgeLabel, useMobileI18n } from '@/lib/i18n';
 import { mobileTheme } from '@/theme/tokens';
 
 export type VerificationBadgeState = keyof typeof wellnestColors.verification;
 
-const BADGE_PALETTE: Record<
-  VerificationBadgeState,
-  { bg: string; border: string; text: string; defaultLabel: string }
-> = {
+const BADGE_PALETTE: Record<VerificationBadgeState, { bg: string; border: string; text: string }> = {
   CLINICIAN_CONFIRMED: {
     bg: mobileTheme.colors.mint,
     border: mobileTheme.colors.mintBorder,
     text: mobileTheme.colors.teal,
-    defaultLabel: 'Confirmed by Care Team',
   },
   STAFF_REVIEWED: {
     bg: '#EFF6FF',
     border: '#BFDBFE',
     text: '#1E40AF',
-    defaultLabel: 'Reviewed by staff',
   },
   IMPORTED_UNVERIFIED: {
     bg: mobileTheme.colors.peach,
     border: '#F3C7B8',
     text: mobileTheme.colors.amberText,
-    defaultLabel: 'Imported - Needs Review',
   },
   DISCREPANCY_FLAGGED: {
     bg: mobileTheme.colors.crimsonSoft,
     border: mobileTheme.colors.crimsonBorder,
     text: mobileTheme.colors.crimson,
-    defaultLabel: 'Discrepancy flagged',
   },
   PATIENT_ACKNOWLEDGED: {
     bg: mobileTheme.colors.surfaceMuted,
     border: mobileTheme.colors.border,
     text: mobileTheme.colors.textMuted,
-    defaultLabel: 'Receipt Acknowledged',
   },
   SELF_ENTERED: {
     bg: '#EEF2FF',
     border: '#C7D2FE',
     text: '#3730A3',
-    defaultLabel: 'Self-Entered · Personal',
   },
 };
 
 export function VerificationBadge({
   state,
   labelOverride,
+  verifierRole,
 }: {
   readonly state: VerificationBadgeState;
   readonly labelOverride?: string;
+  readonly verifierRole?: string | null;
 }) {
+  const { lang } = useMobileI18n();
   const token = BADGE_PALETTE[state];
+  const labelText = labelOverride ?? getVerificationBadgeLabel(state, lang, verifierRole);
 
   return (
     <View
@@ -66,7 +62,7 @@ export function VerificationBadge({
         },
       ]}
     >
-      <Text style={[styles.label, { color: token.text }]}>{labelOverride ?? token.defaultLabel}</Text>
+      <Text style={[styles.label, { color: token.text }]}>{labelText}</Text>
     </View>
   );
 }

@@ -169,13 +169,19 @@ export function PilotRequestCard() {
         </p>
       </form>
 
-      <div className="text-center">
+      <div className="flex flex-wrap items-center justify-center gap-5 text-center">
         <Link
           href="/login?mode=staff"
           className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-[#0F766E] hover:underline"
         >
           <ArrowLeft className="h-4 w-4" aria-hidden="true" />
           Back to staff sign-in
+        </Link>
+        <Link
+          href="/"
+          className="text-[13px] font-medium text-[#526570] hover:text-[#0F4C5C] hover:underline"
+        >
+          Back to home
         </Link>
       </div>
     </div>

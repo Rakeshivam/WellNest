@@ -87,6 +87,12 @@ export default function PatientPortalPage() {
             >
               Have a Clinic Invite?
             </Link>
+            <Link
+              href="/"
+              className="inline-flex min-h-[44px] items-center justify-center rounded-[10px] border border-[#DCE5E9] bg-[#F8FAFC] px-4 text-sm font-medium text-[#526570] hover:text-[#0F4C5C]"
+            >
+              Back to Home
+            </Link>
           </div>
         </div>
       </main>

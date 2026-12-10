@@ -1,7 +1,7 @@
 import { useFocusEffect } from 'expo-router';
 import { Bookmark } from 'lucide-react-native';
 import { useCallback, useState } from 'react';
-import { Image, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import {
   ActionListRow,
   PageIntro,
@@ -11,14 +11,18 @@ import {
 } from '@/components/ui/Controls';
 import { WellnestDialog } from '@/components/ui/WellnestDialog';
 import { WellnestHeader } from '@/components/ui/WellnestHeader';
+import { getLocaleTag, useMobileI18n } from '@/lib/i18n';
 import { type RecoveryJournalEntry } from '@/services/storage/companionStore';
 import { expoCompanionStore } from '@/services/storage/expoStores';
-import { careMedia, mobileTheme } from '@/theme/tokens';
+import { mobileTheme } from '@/theme/tokens';
 
 /**
  * Private recovery journal stored inside hardware-encrypted device storage.
+ * Displays an honest empty state until the user records their own entries.
  */
 export default function RecoveryJournalScreen() {
+  const { lang, copy } = useMobileI18n();
+  const localeTag = getLocaleTag(lang);
   const [entries, setEntries] = useState<RecoveryJournalEntry[]>([]);
   const [composerOpen, setComposerOpen] = useState(false);
   const [selectedEntry, setSelectedEntry] = useState<RecoveryJournalEntry | null>(null);
@@ -31,34 +35,16 @@ export default function RecoveryJournalScreen() {
     }, []),
   );
 
-  const featuredEntry: RecoveryJournalEntry = entries[0] ?? {
-    id: 'featured-baseline',
-    dateLabel: 'TODAY',
-    dayNumberLabel: 'DAY 08',
-    title: 'A walk in the garden',
-    note: 'The morning felt easier today. I took a short steady walk with family and sat outside for fresh air.',
-    createdAtIso: new Date().toISOString(),
-  };
-
-  const olderEntries: RecoveryJournalEntry[] =
-    entries.length > 1
-      ? entries.slice(1)
-      : [
-          {
-            id: 'prior-1',
-            dateLabel: '11 JUNE',
-            dayNumberLabel: 'DAY 07',
-            title: 'One week home',
-            note: 'I am noticing the little improvements each afternoon.',
-            createdAtIso: new Date().toISOString(),
-          },
-        ];
+  const featuredEntry = entries[0] ?? null;
+  const olderEntries = entries.length > 1 ? entries.slice(1) : [];
 
   const handleSaveEntry = async () => {
     const updated = await expoCompanionStore.addJournalEntry({
-      dateLabel: new Date().toLocaleDateString('en-IN', { day: '2-digit', month: 'short' }).toUpperCase(),
-      dayNumberLabel: 'PRIVATE NOTE',
-      title: titleInput.trim() || 'Daily check-in',
+      dateLabel: new Date()
+        .toLocaleDateString(localeTag, { day: '2-digit', month: 'short' })
+        .toUpperCase(),
+      dayNumberLabel: lang === 'hi' ? 'निजी नोट' : 'PRIVATE NOTE',
+      title: titleInput.trim() || (lang === 'hi' ? 'दैनिक नोट' : 'Daily check-in'),
       note: noteInput.trim(),
     });
     setEntries(updated);
@@ -73,24 +59,25 @@ export default function RecoveryJournalScreen() {
 
       <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
         <PageIntro
-          eyebrow="JUST FOR YOU"
-          title="Recovery journal"
-          subtitle="A private place for the small wins."
+          eyebrow={copy.secondary.journalEyebrow}
+          title={copy.secondary.journalScreenTitle}
+          subtitle={copy.secondary.journalScreenSub}
         />
 
-        <WellnestCard tone="white">
-          <Text style={styles.entryEyebrow}>
-            {`${featuredEntry.dateLabel}  /  ${featuredEntry.dayNumberLabel}`}
-          </Text>
-          <Text style={styles.entryTitle}>{featuredEntry.title}</Text>
-          <Text style={styles.entryNote}>{featuredEntry.note}</Text>
-          <Image
-            source={careMedia.journalRecovery}
-            style={styles.journalPhoto}
-            resizeMode="cover"
-            accessibilityLabel="Family recovery moment at home"
-          />
-        </WellnestCard>
+        {featuredEntry ? (
+          <WellnestCard tone="white">
+            <Text style={styles.entryEyebrow}>
+              {`${featuredEntry.dateLabel}  ·  ${featuredEntry.dayNumberLabel}`}
+            </Text>
+            <Text style={styles.entryTitle}>{featuredEntry.title}</Text>
+            <Text style={styles.entryNote}>{featuredEntry.note}</Text>
+          </WellnestCard>
+        ) : (
+          <WellnestCard tone="mint">
+            <Text style={styles.entryTitle}>{copy.secondary.journalEmptyTitle}</Text>
+            <Text style={styles.entryNote}>{copy.secondary.journalEmptyBody}</Text>
+          </WellnestCard>
+        )}
 
         {olderEntries.map((entry) => (
           <ActionListRow
@@ -102,42 +89,45 @@ export default function RecoveryJournalScreen() {
           />
         ))}
 
-        <WellnestButton label="Add a journal entry" onPress={() => setComposerOpen(true)} />
+        <WellnestButton
+          label={copy.secondary.addJournalBtn}
+          onPress={() => setComposerOpen(true)}
+        />
       </ScrollView>
 
       <WellnestDialog
         visible={composerOpen}
-        title="New journal entry"
-        subtitle="Entries stay private inside this device’s encrypted storage."
-        primaryLabel="Save reflection"
+        title={copy.secondary.addJournalBtn}
+        subtitle={copy.secondary.journalScreenSub}
+        primaryLabel={copy.common.save}
         primaryDisabled={noteInput.trim().length < 3}
         onPrimaryPress={() => void handleSaveEntry()}
-        secondaryLabel="Cancel"
+        secondaryLabel={copy.common.cancel}
         onSecondaryPress={() => setComposerOpen(false)}
         onRequestClose={() => setComposerOpen(false)}
       >
         <WellnestInput
           value={titleInput}
           onChangeText={setTitleInput}
-          placeholder="Headline (e.g. Afternoon walk felt steady)"
-          accessibilityLabel="Journal headline"
+          placeholder={lang === 'hi' ? 'शीर्षक (जैसे आज टहलना आसान रहा)' : 'Headline (e.g. Felt steady on walk)'}
+          accessibilityLabel={lang === 'hi' ? 'नोट शीर्षक' : 'Journal headline'}
         />
         <WellnestInput
           value={noteInput}
           onChangeText={setNoteInput}
           multiline
-          placeholder="Write a short note on how today felt..."
-          accessibilityLabel="Journal reflection text"
+          placeholder={lang === 'hi' ? 'आज कैसा महसूस हुआ लिखें...' : 'Write a short note on how you feel...'}
+          accessibilityLabel={lang === 'hi' ? 'नोट विवरण' : 'Journal reflection text'}
         />
       </WellnestDialog>
 
       <WellnestDialog
         visible={Boolean(selectedEntry)}
-        title={selectedEntry?.title ?? 'Journal entry'}
+        title={selectedEntry?.title ?? copy.secondary.journalScreenTitle}
         subtitle={
           selectedEntry ? `${selectedEntry.dateLabel} · ${selectedEntry.dayNumberLabel}` : undefined
         }
-        primaryLabel="Done"
+        primaryLabel={copy.common.done}
         onPrimaryPress={() => setSelectedEntry(null)}
         onRequestClose={() => setSelectedEntry(null)}
       >
@@ -166,7 +156,7 @@ const styles = StyleSheet.create({
   },
   entryTitle: {
     fontFamily: mobileTheme.fonts.headingBold,
-    fontSize: 19,
+    fontSize: 18,
     color: mobileTheme.colors.navy,
   },
   entryNote: {
@@ -174,11 +164,5 @@ const styles = StyleSheet.create({
     fontSize: 14,
     lineHeight: 20,
     color: mobileTheme.colors.textBody,
-  },
-  journalPhoto: {
-    width: '100%',
-    height: 140,
-    borderRadius: mobileTheme.radii.md,
-    marginTop: 4,
   },
 });

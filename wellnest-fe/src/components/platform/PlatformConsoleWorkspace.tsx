@@ -360,6 +360,12 @@ export function PlatformConsoleWorkspace() {
             >
               Open Facility Console
             </Link>
+            <Link
+              href="/"
+              className="inline-flex min-h-[44px] items-center justify-center rounded-[7px] border border-[#e2e8f0] bg-white px-4 text-sm font-medium text-[#475569] hover:text-[#0f172a]"
+            >
+              Back to Home
+            </Link>
             <button
               type="button"
               onClick={() => void logout()}
@@ -388,7 +394,22 @@ export function PlatformConsoleWorkspace() {
         footerExtraLink={{ label: 'Patient portal', href: '/login' }}
         backToLanding
       >
-        <StaffMfaAuthCard variant="SUPER_ADMIN" stayOnSuccess />
+        <div className="space-y-4">
+          {session && (
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-[10px] border border-[#f59e0b]/40 bg-[#fffbeb] px-3.5 py-2.5 text-xs text-[#92400e]">
+              <span>
+                Signed in as <strong>{session.actor.fullName}</strong> (not a Platform Super-Admin).
+              </span>
+              <Link
+                href={session.actor.kind === 'STAFF' ? '/clinician' : '/patient'}
+                className="font-semibold text-[#0F766E] hover:underline"
+              >
+                &larr; Back to {session.actor.kind === 'STAFF' ? 'Clinician Console' : 'Patient Portal'}
+              </Link>
+            </div>
+          )}
+          <StaffMfaAuthCard variant="SUPER_ADMIN" stayOnSuccess />
+        </div>
       </AuthSplitShell>
     );
   }
@@ -710,6 +731,13 @@ export function PlatformConsoleWorkspace() {
           <div className="space-y-6">
             <div className="flex flex-wrap items-center justify-between gap-4">
               <div>
+                <button
+                  type="button"
+                  onClick={() => setActiveTab('TENANTS')}
+                  className="mb-2 inline-flex items-center gap-1.5 rounded-[6px] border border-[#e2e8f0] bg-white px-2.5 py-1 text-xs font-semibold text-[#475569] transition-colors hover:border-[#0f766e] hover:text-[#0f766e]"
+                >
+                  &larr; Back to Tenants
+                </button>
                 <p className="text-[10px] font-semibold tracking-[0.06em] text-[#64748b]">
                   CROSS-TENANT DIRECTORY PROVISIONING
                 </p>
@@ -1002,35 +1030,71 @@ export function PlatformConsoleWorkspace() {
 
         {/* TAB 4: DEVELOPER & SYSTEM OPS */}
         {activeTab === 'SYSOPS' && (
-          <div className="grid gap-5 md:grid-cols-2">
-            <section className="space-y-3 rounded-[9px] border border-[#e2e8f0] bg-white p-6">
-              <div className="flex items-center gap-2 text-[#0f766e]">
-                <Database className="h-5 w-5" aria-hidden="true" />
-                <h2 className="font-heading text-lg font-semibold text-[#0f172a]">
-                  Security &amp; Tenant Isolation Posture
-                </h2>
+          <div className="space-y-5">
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+              <div className="rounded-[9px] border border-[#e2e8f0] bg-white p-4">
+                <p className="text-[11px] font-semibold text-[#64748b]">HASH-CHAINED AUDIT EVENTS</p>
+                <p className="font-heading mt-1 text-2xl font-semibold text-[#0f766e]">
+                  {telemetry?.totalAuditEvents ?? 0}
+                </p>
               </div>
-              <ul className="space-y-2 text-xs text-[#334155]">
-                <li>
-                  • <strong>Database Status:</strong> {telemetry?.databaseStatus ?? 'unknown'} ·{' '}
-                  <strong>Redis:</strong> {telemetry?.redisStatus ?? 'unknown'}
-                </li>
-                <li>
-                  • <strong>Clinical RLS:</strong> Enforced on{' '}
-                  <code>care_episodes</code>, <code>care_plans</code>, <code>care_plan_versions</code>,{' '}
-                  <code>medication_statements</code>, <code>tasks</code>, <code>questions</code>, and{' '}
-                  <code>audit_events</code>.
-                </li>
-                <li>
-                  • <strong>Audit Immutability:</strong> Append-only database trigger blocks{' '}
-                  <code>UPDATE/DELETE</code> on audit events; HMAC-SHA256 chained per tenant.
-                </li>
-                <li>
-                  • <strong>Zero Cross-Tenant PHI Exposure:</strong> Platform telemetry computes only
-                  per-tenant aggregate counts without returning patient records.
-                </li>
-              </ul>
-            </section>
+              <div className="rounded-[9px] border border-[#e2e8f0] bg-white p-4">
+                <p className="text-[11px] font-semibold text-[#64748b]">DISCHARGE DOCUMENTS</p>
+                <p className="font-heading mt-1 text-2xl font-semibold text-[#0f172a]">
+                  {telemetry?.totalDocuments ?? 0}
+                </p>
+              </div>
+              <div className="rounded-[9px] border border-[#e2e8f0] bg-white p-4">
+                <p className="text-[11px] font-semibold text-[#64748b]">OUTBOUND ZERO-PHI ALERTS</p>
+                <p className="font-heading mt-1 text-2xl font-semibold text-[#0f172a]">
+                  {telemetry?.totalNotifications ?? 0}
+                </p>
+              </div>
+              <div className="rounded-[9px] border border-[#e2e8f0] bg-white p-4">
+                <p className="text-[11px] font-semibold text-[#64748b]">FHIR / ABDM WEBHOOKS</p>
+                <p className="font-heading mt-1 text-2xl font-semibold text-[#0f766e]">
+                  {telemetry?.totalIntegrationEvents ?? 0}
+                </p>
+              </div>
+            </div>
+
+            <div className="grid gap-5 md:grid-cols-2">
+              <section className="space-y-3 rounded-[9px] border border-[#e2e8f0] bg-white p-6">
+                <div className="flex items-center gap-2 text-[#0f766e]">
+                  <Database className="h-5 w-5" aria-hidden="true" />
+                  <h2 className="font-heading text-lg font-semibold text-[#0f172a]">
+                    Security &amp; Worker Infrastructure
+                  </h2>
+                </div>
+                <ul className="space-y-2 text-xs text-[#334155]">
+                  <li>
+                    • <strong>Database Status:</strong> {telemetry?.databaseStatus ?? 'unknown'} ·{' '}
+                    <strong>Redis / BullMQ:</strong> {telemetry?.redisStatus ?? 'unknown'}
+                  </li>
+                  <li>
+                    • <strong>SMTP Delivery Relay:</strong>{' '}
+                    <code>{telemetry?.smtpEndpoint ?? '127.0.0.1:1025'}</code> (Mailpit in local dev)
+                  </li>
+                  <li>
+                    • <strong>Object Storage Pipeline:</strong>{' '}
+                    {telemetry?.objectStorageMode ?? 'Local Encrypted Store'}
+                  </li>
+                  <li>
+                    • <strong>Clinical RLS:</strong> Enforced on{' '}
+                    <code>care_episodes</code>, <code>care_plans</code>, <code>care_plan_versions</code>,{' '}
+                    <code>medication_statements</code>, <code>tasks</code>, <code>questions</code>, and{' '}
+                    <code>audit_events</code>.
+                  </li>
+                  <li>
+                    • <strong>Audit Immutability:</strong> Append-only database trigger blocks{' '}
+                    <code>UPDATE/DELETE</code> on audit events; HMAC-SHA256 chained per tenant.
+                  </li>
+                  <li>
+                    • <strong>Zero Cross-Tenant PHI Exposure:</strong> Platform telemetry computes only
+                    per-tenant aggregate counts without returning patient records.
+                  </li>
+                </ul>
+              </section>
 
             <section className="space-y-3 rounded-[9px] border border-[#e2e8f0] bg-white p-6">
               <div className="flex items-center gap-2 text-[#0f766e]">
@@ -1066,6 +1130,7 @@ export function PlatformConsoleWorkspace() {
                 </Link>
               </div>
             </section>
+            </div>
           </div>
         )}
       </main>

@@ -23,7 +23,7 @@ export function ProgressRing({
       style={[styles.wrapper, { width: size, height: size }]}
       accessibilityLabel={`${clamped}% progress`}
     >
-      <Svg width={size} height={size}>
+      <Svg width={size} height={size} style={styles.ringSvg}>
         <Circle
           cx={size / 2}
           cy={size / 2}
@@ -41,8 +41,6 @@ export function ProgressRing({
           strokeLinecap="round"
           strokeDasharray={`${circumference} ${circumference}`}
           strokeDashoffset={strokeDashoffset}
-          rotation={-90}
-          origin={`${size / 2}, ${size / 2}`}
           fill="none"
         />
       </Svg>
@@ -56,6 +54,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     position: 'relative',
+  },
+  ringSvg: {
+    transform: [{ rotate: '-90deg' }],
   },
   percentText: {
     position: 'absolute',

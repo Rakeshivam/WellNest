@@ -10,47 +10,54 @@ import {
   WellnestSwitchRow,
 } from '@/components/ui/Controls';
 import { WellnestHeader } from '@/components/ui/WellnestHeader';
+import { useMobileI18n } from '@/lib/i18n';
 import { useMyEpisodesQuery } from '@/lib/queries';
 import { mobileTheme } from '@/theme/tokens';
 
 /**
- * Account profile, reminder notification privacy, caregiver sharing, language
- * preferences, and device wipe / sign-out controls.
+ * Account profile, reminder notification privacy, caregiver sharing, pure EN/HI
+ * language preferences, and device wipe / sign-out controls.
  */
 export default function ProfileAndSettingsScreen() {
   const router = useRouter();
   const { actor, privacyPrefs, updatePrivacyPrefs, signOut } = useMobileAuth();
+  const { lang, copy, setLanguage } = useMobileI18n();
   const myEpisodesQuery = useMyEpisodesQuery(Boolean(actor));
 
-  const primaryFacility = myEpisodesQuery.data?.[0]?.facilityName ?? 'Personal Wellnest Mode';
+  const primaryFacility =
+    myEpisodesQuery.data?.[0]?.facilityName ?? copy.secondary.personalWorkspaceLabel;
+  const accountLabel =
+    myEpisodesQuery.data && myEpisodesQuery.data.length > 0
+      ? copy.secondary.hospitalAccountKind
+      : copy.secondary.personalAccountKind;
 
   return (
     <View style={styles.screen}>
-      <WellnestHeader showBack />
+      <WellnestHeader showBack showLanguageToggle={false} />
 
       <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
         <PageIntro
-          eyebrow="YOUR WELLNEST"
-          title="Profile & settings"
-          subtitle="Manage your preferences and privacy."
+          eyebrow={copy.secondary.profileEyebrow}
+          title={copy.secondary.profileTitle}
+          subtitle={copy.secondary.profileSub}
         />
 
         <View style={styles.navySummary}>
-          <Text style={styles.summaryName}>{actor?.fullName ?? 'Wellnest Member'}</Text>
-          <Text style={styles.summaryMeta}>{`${actor?.kind ?? 'PATIENT'} · ${primaryFacility}`}</Text>
+          <Text style={styles.summaryName}>{actor?.fullName ?? 'Wellnest'}</Text>
+          <Text style={styles.summaryMeta}>{`${accountLabel} · ${primaryFacility}`}</Text>
         </View>
 
         <ActionListRow
           icon={<Users size={18} color={mobileTheme.colors.teal} strokeWidth={2.2} />}
-          title="Patient profile"
-          subtitle="Review onboarding information & DPDP choices"
+          title={copy.secondary.patientProfileTitle}
+          subtitle={copy.secondary.patientProfileSub}
           onPress={() => router.push('/(auth)/invite')}
         />
 
         <WellnestCard tone="white" style={styles.switchCard}>
           <WellnestSwitchRow
-            title="Care reminders privacy"
-            subtitle="Hide medicine names & details on lock screen"
+            title={copy.secondary.careRemindersTitle}
+            subtitle={copy.secondary.careRemindersSub}
             value={privacyPrefs.privateNotifications}
             onValueChange={(next) => void updatePrivacyPrefs({ privateNotifications: next })}
           />
@@ -58,39 +65,40 @@ export default function ProfileAndSettingsScreen() {
 
         <ActionListRow
           icon={<Bookmark size={18} color={mobileTheme.colors.teal} strokeWidth={2.2} />}
-          title="Privacy & offline"
-          subtitle="Private notifications and saved plan"
+          title={copy.secondary.privacyOfflineTitle}
+          subtitle={copy.secondary.privacyOfflineSub}
           onPress={() => router.push('/privacy')}
         />
 
         <ActionListRow
           icon={<Users size={18} color={mobileTheme.colors.teal} strokeWidth={2.2} />}
-          title="Caregiver access"
-          subtitle="Review family sharing permissions"
+          title={copy.secondary.caregiversTitle}
+          subtitle={copy.secondary.caregiversSub}
           onPress={() => router.push('/(patient)/caregivers')}
         />
 
         <ActionListRow
           icon={<Heart size={18} color={mobileTheme.colors.teal} strokeWidth={2.2} />}
-          title="Health tracker"
-          subtitle="View your recorded readings"
+          title={copy.secondary.trackerTitle}
+          subtitle={copy.secondary.trackerSub}
           onPress={() => router.push('/tracker')}
         />
 
         <WellnestCard tone="white">
-          <Text style={styles.langLabel}>Display language</Text>
+          <Text style={styles.langLabel}>{copy.secondary.languageLabel}</Text>
           <View style={styles.langRow}>
             {(
               [
                 { code: 'en', label: 'English' },
-                { code: 'hi', label: 'हिन्दी (Labels)' },
+                { code: 'hi', label: 'हिन्दी' },
               ] as const
             ).map((opt) => {
-              const active = privacyPrefs.preferredLanguage === opt.code;
+              const active = lang === opt.code;
               return (
                 <Pressable
                   key={opt.code}
-                  onPress={() => void updatePrivacyPrefs({ preferredLanguage: opt.code })}
+                  accessibilityRole="button"
+                  onPress={() => void setLanguage(opt.code)}
                   style={[styles.langChip, active && styles.langChipActive]}
                 >
                   <Text style={[styles.langText, active && styles.langTextActive]}>
@@ -103,7 +111,7 @@ export default function ProfileAndSettingsScreen() {
         </WellnestCard>
 
         <WellnestButton
-          label="Sign out & wipe device"
+          label={copy.secondary.signOutBtn}
           variant="dangerOutline"
           onPress={() => {
             void signOut().then(() => {

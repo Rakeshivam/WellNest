@@ -10,10 +10,12 @@ import {
   WellnestButton,
   WellnestCard,
 } from '@/components/ui/Controls';
+import { ListenButton } from '@/components/ui/ListenButton';
 import { WellnestDialog } from '@/components/ui/WellnestDialog';
 import { WellnestHeader } from '@/components/ui/WellnestHeader';
 import { mobileApi } from '@/lib/api';
 import { buildDateWindow } from '@/lib/dateUtils';
+import { getLocaleTag, useMobileI18n } from '@/lib/i18n';
 import {
   useEpisodeCarePlanQuery,
   useEpisodeOverviewQuery,
@@ -23,14 +25,16 @@ import {
 import { careMedia, mobileTheme } from '@/theme/tokens';
 
 /**
- * Clinic follow-up appointments view and reminder booking flow synced with
- * hospital care plans and personal routines.
+ * Clinic follow-up appointments view and personal reminder scheduler synced with
+ * linked hospital care plans and personal routines.
  */
 export default function DoctorAppointmentsScreen() {
   const queryClient = useQueryClient();
   const { actor, selectedEpisodeId } = useMobileAuth();
+  const { lang, copy } = useMobileI18n();
+  const localeTag = getLocaleTag(lang);
 
-  const dateOptions = useMemo(() => buildDateWindow(5, 3), []);
+  const dateOptions = useMemo(() => buildDateWindow(1, 3, new Date(), localeTag), [localeTag]);
   const [selectedDay, setSelectedDay] = useState(dateOptions[0]!.key);
   const [bookingSlot, setBookingSlot] = useState<{
     timeLabel: string;
@@ -46,14 +50,20 @@ export default function DoctorAppointmentsScreen() {
   const carePlanQuery = useEpisodeCarePlanQuery(episodeId);
   const routinesQuery = usePersonalRoutinesQuery(Boolean(actor));
 
+  const clinicianName = overviewQuery.data?.leadClinicianName ?? null;
+  const facilityName = overviewQuery.data?.facilityName ?? null;
+
   const saveAppointmentMutation = useMutation({
     mutationFn: async () => {
-      if (!bookingSlot) throw new Error('Select a time slot first.');
+      if (!bookingSlot) throw new Error(lang === 'hi' ? 'पहले समय चुनें।' : 'Select a time slot first.');
+      const targetDetail = clinicianName
+        ? `${clinicianName} · ${bookingSlot.timeLabel}`
+        : bookingSlot.timeLabel;
       const { data, error } = await mobileApi.POST('/v1/personal/routines', {
         body: {
           kind: 'APPOINTMENT',
           title: `${bookingSlot.mode} · ${selectedDay}`,
-          doseOrDetail: `${overviewQuery.data?.leadClinicianName ?? 'Care Team'} at ${bookingSlot.timeLabel}`,
+          doseOrDetail: targetDetail,
           mealTiming: 'ANYTIME',
           reminderTimes: [bookingSlot.hhmm],
           daysOfWeek: [0, 1, 2, 3, 4, 5, 6],
@@ -62,13 +72,21 @@ export default function DoctorAppointmentsScreen() {
           disclaimerAccepted: true,
         },
       });
-      if (error || !data) throw new Error('Could not save follow-up reminder.');
+      if (error || !data) {
+        throw new Error(
+          lang === 'hi' ? 'अपॉइंटमेंट रिमाइंडर सहेजा नहीं जा सका।' : 'Could not save visit reminder.',
+        );
+      }
       return data;
     },
     onSuccess: async () => {
-      const summary = `${selectedDay} at ${bookingSlot?.timeLabel ?? ''} (${bookingSlot?.mode ?? ''})`;
+      const summary = `${selectedDay} · ${bookingSlot?.timeLabel ?? ''} (${bookingSlot?.mode ?? ''})`;
       setBookingSlot(null);
-      setBookingConfirmedMsg(`Saved follow-up request for ${summary}.`);
+      setBookingConfirmedMsg(
+        lang === 'hi'
+          ? `भेंट की याद सहेजी गई: ${summary}`
+          : `Saved visit reminder for ${summary}.`,
+      );
       await queryClient.invalidateQueries({ queryKey: ['mobile-personal-routines'] });
     },
     onError: (err: Error) => {
@@ -81,10 +99,7 @@ export default function DoctorAppointmentsScreen() {
   const personalVisits = (routinesQuery.data?.items ?? []).filter(
     (item) => item.kind === 'APPOINTMENT',
   );
-  const nextClinicVisit = clinicFollowUps[0];
-
-  const clinicianName = overviewQuery.data?.leadClinicianName ?? 'Dr Meera Shah';
-  const facilityName = overviewQuery.data?.facilityName ?? 'Lotus Clinic';
+  const nextClinicVisit = clinicFollowUps[0] ?? null;
 
   return (
     <View style={styles.screen}>
@@ -92,32 +107,53 @@ export default function DoctorAppointmentsScreen() {
 
       <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
         <PageIntro
-          eyebrow="CARE THAT CONTINUES"
-          title="Doctor appointments"
-          subtitle="See upcoming visits or choose a time."
+          eyebrow={copy.secondary.appointmentsEyebrow}
+          title={copy.secondary.appointmentsScreenTitle}
+          subtitle={copy.secondary.appointmentsScreenSub}
         />
 
-        <WellnestCard tone="white">
-          <Text style={styles.upcomingEyebrow}>UPCOMING VISIT</Text>
-          <View style={styles.clinicianRow}>
-            <Image
-              source={careMedia.doctorPortrait}
-              style={styles.portrait}
-              accessibilityLabel="Clinician portrait"
-            />
-            <View style={styles.flexOne}>
-              <Text style={styles.clinicianName}>
-                {nextClinicVisit?.providerRef ?? clinicianName}
-              </Text>
-              <Text style={styles.visitMeta}>
-                {nextClinicVisit
-                  ? `${nextClinicVisit.locationText} · ${nextClinicVisit.bookingStatus}`
-                  : `Post-discharge check-in · ${facilityName}`}
-              </Text>
+        {episodeId && nextClinicVisit ? (
+          <WellnestCard tone="white">
+            <Text style={styles.upcomingEyebrow}>
+              {lang === 'hi' ? 'अस्पताल से तय अगली भेंट' : 'SCHEDULED CLINIC VISIT'}
+            </Text>
+            <View style={styles.clinicianRow}>
+              <Image
+                source={careMedia.doctorPortrait}
+                style={styles.portrait}
+                accessibilityLabel={nextClinicVisit.providerRef}
+              />
+              <View style={styles.flexOne}>
+                <Text style={styles.clinicianName}>{nextClinicVisit.providerRef}</Text>
+                <Text style={styles.visitMeta}>
+                  {`${nextClinicVisit.locationText} · ${
+                    nextClinicVisit.appointmentAt
+                      ? new Date(nextClinicVisit.appointmentAt).toLocaleString(localeTag, {
+                          day: '2-digit',
+                          month: 'short',
+                          hour: '2-digit',
+                          minute: '2-digit',
+                        })
+                      : nextClinicVisit.bookingStatus
+                  }`}
+                </Text>
+              </View>
             </View>
-          </View>
-          <WellnestButton label="View visit" onPress={() => setVisitDetailsOpen(true)} />
-        </WellnestCard>
+            <ListenButton
+              textToRead={`${nextClinicVisit.providerRef}. ${nextClinicVisit.locationText}. ${nextClinicVisit.contactInstructions}`}
+              compact
+            />
+            <WellnestButton
+              label={lang === 'hi' ? 'विवरण देखें' : 'View instructions'}
+              onPress={() => setVisitDetailsOpen(true)}
+            />
+          </WellnestCard>
+        ) : (
+          <WellnestCard tone="mint">
+            <Text style={styles.clinicianNameSmall}>{copy.secondary.appointmentsNoClinicTitle}</Text>
+            <Text style={styles.visitMeta}>{copy.secondary.appointmentsNoClinicBody}</Text>
+          </WellnestCard>
+        )}
 
         {bookingConfirmedMsg ? (
           <WellnestCard tone="mint">
@@ -125,35 +161,45 @@ export default function DoctorAppointmentsScreen() {
           </WellnestCard>
         ) : null}
 
-        <Text style={styles.sectionTitle}>Book a follow-up</Text>
+        <Text style={styles.sectionTitle}>{copy.secondary.bookPersonalReminderTitle}</Text>
 
         <DateChipRow options={dateOptions} selectedKey={selectedDay} onSelect={setSelectedDay} />
 
-        <Text style={styles.selectedDateText}>{`Selected appointment date: ${selectedDay}`}</Text>
+        <Text style={styles.selectedDateText}>
+          {lang === 'hi' ? `चुनी गई तारीख: ${selectedDay}` : `Selected date: ${selectedDay}`}
+        </Text>
 
         <ActionListRow
           icon={<Calendar size={18} color={mobileTheme.colors.teal} strokeWidth={2.2} />}
-          title="10:30 AM"
-          subtitle="In-person follow-up"
+          title={lang === 'hi' ? 'सुबह 10:30' : '10:30 AM'}
+          subtitle={lang === 'hi' ? 'अस्पताल में डॉक्टर से भेंट' : 'In-person clinic visit'}
           onPress={() =>
-            setBookingSlot({ timeLabel: '10:30 AM', hhmm: '10:30', mode: 'In-person follow-up' })
+            setBookingSlot({
+              timeLabel: lang === 'hi' ? 'सुबह 10:30' : '10:30 AM',
+              hhmm: '10:30',
+              mode: lang === 'hi' ? 'अस्पताल भेंट' : 'In-person clinic visit',
+            })
           }
         />
 
         <ActionListRow
           icon={<Calendar size={18} color={mobileTheme.colors.teal} strokeWidth={2.2} />}
-          title="2:30 PM"
-          subtitle="Video consultation"
+          title={lang === 'hi' ? 'दोपहर 2:30' : '2:30 PM'}
+          subtitle={lang === 'hi' ? 'फ़ोन या वीडियो परामर्श' : 'Phone or video consultation'}
           onPress={() =>
-            setBookingSlot({ timeLabel: '2:30 PM', hhmm: '14:30', mode: 'Video consultation' })
+            setBookingSlot({
+              timeLabel: lang === 'hi' ? 'दोपहर 2:30' : '2:30 PM',
+              hhmm: '14:30',
+              mode: lang === 'hi' ? 'वीडियो परामर्श' : 'Phone or video consultation',
+            })
           }
         />
-
-        <Text style={styles.footerHint}>Select a time, then review before confirming.</Text>
 
         {personalVisits.length > 0 ? (
           <WellnestCard tone="white">
-            <Text style={styles.upcomingEyebrow}>SAVED APPOINTMENT REMINDERS</Text>
+            <Text style={styles.upcomingEyebrow}>
+              {lang === 'hi' ? 'आपकी सहेजी गई भेंट यादें' : 'SAVED VISIT REMINDERS'}
+            </Text>
             {personalVisits.map((visit) => (
               <View key={visit.id} style={styles.savedRow}>
                 <Text style={styles.clinicianNameSmall}>{visit.title}</Text>
@@ -166,30 +212,36 @@ export default function DoctorAppointmentsScreen() {
 
       <WellnestDialog
         visible={Boolean(bookingSlot)}
-        title="Review follow-up booking"
+        title={copy.secondary.bookPersonalReminderTitle}
         subtitle={
           bookingSlot
-            ? `${selectedDay} · ${bookingSlot.timeLabel} (${bookingSlot.mode}) with ${clinicianName} at ${facilityName}`
+            ? `${selectedDay} · ${bookingSlot.timeLabel} (${bookingSlot.mode})${facilityName ? ` · ${facilityName}` : ''}`
             : undefined
         }
-        primaryLabel={saveAppointmentMutation.isPending ? 'Saving...' : 'Confirm booking'}
+        primaryLabel={saveAppointmentMutation.isPending ? copy.common.saving : copy.common.save}
         onPrimaryPress={() => saveAppointmentMutation.mutate()}
-        secondaryLabel="Cancel"
+        secondaryLabel={copy.common.cancel}
         onSecondaryPress={() => setBookingSlot(null)}
         onRequestClose={() => setBookingSlot(null)}
       />
 
       <WellnestDialog
         visible={visitDetailsOpen}
-        title="Upcoming Visit Instructions"
-        subtitle={`${nextClinicVisit?.providerRef ?? clinicianName} · ${facilityName}`}
-        primaryLabel="Done"
+        title={lang === 'hi' ? 'भेंट संबंधी निर्देश' : 'Visit Instructions'}
+        subtitle={
+          nextClinicVisit
+            ? `${nextClinicVisit.providerRef}${facilityName ? ` · ${facilityName}` : ''}`
+            : undefined
+        }
+        primaryLabel={copy.common.done}
         onPrimaryPress={() => setVisitDetailsOpen(false)}
         onRequestClose={() => setVisitDetailsOpen(false)}
       >
         <Text style={styles.modalBody}>
           {nextClinicVisit?.contactInstructions ??
-            'Bring your printed discharge folder, current medicines, and wound care log to reception 15 minutes early.'}
+            (lang === 'hi'
+              ? 'अपने सभी पुराने रिपोर्ट कार्ड और चल रही दवाइयाँ साथ लेकर जाएँ।'
+              : 'Carry your discharge summary, current medicines, and previous test reports.')}
         </Text>
       </WellnestDialog>
     </View>
@@ -240,6 +292,7 @@ const styles = StyleSheet.create({
   visitMeta: {
     fontFamily: mobileTheme.fonts.bodyRegular,
     fontSize: 13,
+    lineHeight: 19,
     color: mobileTheme.colors.textMuted,
   },
   confirmedText: {
@@ -255,11 +308,6 @@ const styles = StyleSheet.create({
   selectedDateText: {
     fontFamily: mobileTheme.fonts.bodyMedium,
     fontSize: 13,
-    color: mobileTheme.colors.textMuted,
-  },
-  footerHint: {
-    fontFamily: mobileTheme.fonts.bodyRegular,
-    fontSize: 12,
     color: mobileTheme.colors.textMuted,
   },
   savedRow: {

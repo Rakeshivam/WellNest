@@ -10,16 +10,21 @@ import {
   WellnestButton,
   WellnestCard,
 } from '@/components/ui/Controls';
+import { ListenButton } from '@/components/ui/ListenButton';
 import { ProgressRing } from '@/components/ui/ProgressRing';
+import { TimeSlotPill } from '@/components/ui/TimeSlotPill';
 import { UrgentHelpBanner } from '@/components/ui/UrgentHelpBanner';
 import { VerificationBadge } from '@/components/ui/VerificationBadge';
 import { WellnestDialog } from '@/components/ui/WellnestDialog';
 import { WellnestHeader } from '@/components/ui/WellnestHeader';
 import { mobileApi } from '@/lib/api';
 import { formatRecoveryHeaderLabel, getRecoveryDayLabel } from '@/lib/dateUtils';
+import { getDayPartInfo, getLocaleTag, useMobileI18n } from '@/lib/i18n';
 import { makeIdempotencyKey } from '@/lib/idempotency';
 import {
+  ForbiddenScopeError,
   useEpisodeCarePlanQuery,
+  useEpisodeMedicationsQuery,
   useEpisodeTasksQuery,
   useEpisodeVersionDiffQuery,
   useMyEpisodesQuery,
@@ -31,8 +36,8 @@ import { exportCarePlanPdfSummary } from '@/services/pdf/carePlanPdfExport';
 import { careMedia, mobileTheme } from '@/theme/tokens';
 
 /**
- * Primary recovery overview combining personal daily medicine routines with
- * clinician-confirmed discharge instructions and urgent care pathways.
+ * Primary recovery overview combining personal daily medicine quick-logging with
+ * clinician-confirmed discharge instructions, audio read-aloud, and urgent care pathways.
  */
 export default function HomeDashboardScreen() {
   const router = useRouter();
@@ -44,9 +49,12 @@ export default function HomeDashboardScreen() {
     setSelectedEpisodeId,
     privacyPrefs,
   } = useMobileAuth();
+  const { lang, copy } = useMobileI18n();
+  const localeTag = getLocaleTag(lang);
 
   const [diffModalOpen, setDiffModalOpen] = useState(false);
   const [ackFeedback, setAckFeedback] = useState<string | null>(null);
+  const [doseFeedback, setDoseFeedback] = useState<string | null>(null);
   const [pdfFeedback, setPdfFeedback] = useState<string | null>(null);
 
   const myEpisodesQuery = useMyEpisodesQuery(Boolean(actor));
@@ -83,6 +91,7 @@ export default function HomeDashboardScreen() {
 
   const carePlanQuery = useEpisodeCarePlanQuery(activeEpisode?.episodeId ?? null);
   const tasksQuery = useEpisodeTasksQuery(activeEpisode?.episodeId ?? null);
+  const medsQuery = useEpisodeMedicationsQuery(activeEpisode?.episodeId ?? null);
   const versionDiffQuery = useEpisodeVersionDiffQuery(activeEpisode?.episodeId ?? null);
 
   useEffect(() => {
@@ -100,11 +109,42 @@ export default function HomeDashboardScreen() {
     }
   }, [actor, privacyPrefs.privateNotifications, routinesQuery.data?.items]);
 
+  const todayKey = new Date().toISOString().slice(0, 10);
+  const personalItems = routinesQuery.data?.items ?? [];
+  const personalMeds = personalItems.filter((item) => item.kind === 'MEDICINE');
+  const personalLogs = routinesQuery.data?.recentLogs ?? [];
+  const recordedTodayMedIds = new Set(
+    personalLogs
+      .filter((log) => log.scheduledFor.startsWith(todayKey))
+      .map((log) => log.itemId),
+  );
+  const nextPendingPersonalMed =
+    personalMeds.find((m) => !recordedTodayMedIds.has(m.id)) ?? personalMeds[0] ?? null;
+
+  const quickDoseMutation = useMutation({
+    mutationFn: async (status: 'TAKEN' | 'SKIPPED') => {
+      if (!nextPendingPersonalMed) throw new Error(copy.home.nextDoseEmptyTitle);
+      const { error } = await mobileApi.POST('/v1/personal/routines/{id}/logs', {
+        params: { path: { id: nextPendingPersonalMed.id } },
+        body: {
+          status,
+          scheduledForIso: `${todayKey}T09:00:00.000Z`,
+        },
+      });
+      if (error) throw new Error(copy.meds.feedbackMissed);
+    },
+    onSuccess: async (_, status) => {
+      setDoseFeedback(status === 'TAKEN' ? copy.meds.feedbackTaken : copy.meds.feedbackMissed);
+      await queryClient.invalidateQueries({ queryKey: ['mobile-personal-routines'] });
+    },
+    onError: (err: Error) => setDoseFeedback(err.message),
+  });
+
   const acknowledgeMutation = useMutation({
     mutationFn: async () => {
       const planVersionId = carePlanQuery.data?.liveData?.currentVersion?.id;
       if (!activeEpisode || !planVersionId) {
-        throw new Error('No live care plan version available to acknowledge.');
+        throw new Error(copy.home.awaitingClinicPlan);
       }
       const { data, error } = await mobileApi.POST('/v1/episodes/{id}/acknowledgements', {
         params: { path: { id: activeEpisode.episodeId } },
@@ -114,11 +154,11 @@ export default function HomeDashboardScreen() {
           status: 'UNDERSTOOD',
         },
       });
-      if (error || !data) throw new Error('Could not save acknowledgement.');
+      if (error || !data) throw new Error(copy.home.acknowledging);
       return data;
     },
     onSuccess: async () => {
-      setAckFeedback('Receipt acknowledged and recorded in your care audit trail.');
+      setAckFeedback(copy.home.ackSavedFeedback);
       await queryClient.invalidateQueries({
         queryKey: ['mobile-episode-care-plan', activeEpisode?.episodeId],
       });
@@ -129,7 +169,7 @@ export default function HomeDashboardScreen() {
   const pdfMutation = useMutation({
     mutationFn: async () => {
       if (!activeEpisode) {
-        throw new Error('Select a linked care plan first.');
+        throw new Error(copy.home.noPublishedPlanYet);
       }
       return exportCarePlanPdfSummary({
         episodeId: activeEpisode.episodeId,
@@ -145,7 +185,7 @@ export default function HomeDashboardScreen() {
     return <Redirect href="/(auth)/invite" />;
   }
 
-  const firstName = actor?.fullName.split(' ')[0] ?? 'there';
+  const firstName = actor?.fullName.split(' ')[0] ?? '';
   const emergencyPhone =
     carePlanQuery.data?.liveData?.episode.emergencyPhone ??
     carePlanQuery.data?.cachedSnapshot?.emergencyPhone ??
@@ -155,11 +195,11 @@ export default function HomeDashboardScreen() {
     carePlanQuery.data?.liveData?.episode.facilityName ??
     carePlanQuery.data?.cachedSnapshot?.facilityName ??
     activeEpisode?.facilityName ??
-    'Clinic';
+    copy.common.clinicDefault;
 
   const episodeTasks = tasksQuery.data?.tasks ?? [];
-  const personalItems = routinesQuery.data?.items ?? [];
-  const personalLogs = routinesQuery.data?.recentLogs ?? [];
+  const clinicMeds =
+    medsQuery.error instanceof ForbiddenScopeError ? [] : (medsQuery.data?.statements ?? []);
   const totalTasksCount = episodeTasks.length + personalItems.length;
   const completedTasksCount =
     episodeTasks.filter((t) => t.status === 'PATIENT_COMPLETED' || t.status === 'STAFF_VERIFIED')
@@ -171,9 +211,8 @@ export default function HomeDashboardScreen() {
     ).size;
 
   const recoveryPercent =
-    totalTasksCount > 0 ? Math.round((completedTasksCount / totalTasksCount) * 100) : 75;
+    totalTasksCount > 0 ? Math.round((completedTasksCount / totalTasksCount) * 100) : 0;
 
-  const nextMed = personalItems.find((item) => item.kind === 'MEDICINE');
   const nextVisit =
     carePlanQuery.data?.liveData?.followUps[0]?.appointmentAt ??
     personalItems.find((item) => item.kind === 'APPOINTMENT')?.reminderTimes[0];
@@ -185,18 +224,50 @@ export default function HomeDashboardScreen() {
   const woundText =
     livePlan?.instructions.find((i) => i.category === 'WOUND_CARE')?.approvedText ??
     cachedPlan?.instructions?.find((i) => i.category === 'WOUND_CARE')?.approvedText ??
-    'Keep any surgical dressing clean and dry until your care team advises removal.';
+    null;
   const activityText =
     livePlan?.instructions.find((i) => i.category === 'ACTIVITY')?.approvedText ??
     cachedPlan?.instructions?.find((i) => i.category === 'ACTIVITY')?.approvedText ??
-    'Follow gentle movement guidelines and rest between short walks.';
+    null;
   const dietText =
     livePlan?.instructions.find((i) => i.category === 'DIET')?.approvedText ??
     cachedPlan?.instructions?.find((i) => i.category === 'DIET')?.approvedText ??
-    'Stay hydrated and follow small, balanced meals as advised at discharge.';
+    null;
 
   const currentVersion = livePlan?.currentVersion;
   const isAcknowledged = Boolean(livePlan?.currentAcknowledgement);
+
+  const reconciledClinicMeds = clinicMeds.filter((m) => m.listBucket === 'RECONCILED');
+  const activeClinicMeds =
+    reconciledClinicMeds.length > 0
+      ? reconciledClinicMeds
+      : clinicMeds.filter((m) => m.listBucket === 'DISCHARGE');
+  const combinedMedsCount =
+    personalMeds.length + (activeClinicMeds.length > 0 ? activeClinicMeds.length : clinicMeds.length);
+  const firstHospitalMed = activeClinicMeds[0] ?? clinicMeds[0] ?? null;
+
+  const headerSub = activeEpisode
+    ? `${formatRecoveryHeaderLabel(new Date(), localeTag)}  /  ${getRecoveryDayLabel(activeEpisode.startedAt, new Date(), copy.common.dayPrefix)}`
+    : formatRecoveryHeaderLabel(new Date(), localeTag);
+
+  const spokenSummary = [
+    nextPendingPersonalMed
+      ? `${nextPendingPersonalMed.title}, ${nextPendingPersonalMed.doseOrDetail ?? ''}`
+      : firstHospitalMed
+        ? `${firstHospitalMed.structuredFields.name}, ${firstHospitalMed.structuredFields.dose ?? ''}`
+        : null,
+    woundText,
+    activityText,
+    dietText,
+  ]
+    .filter(Boolean)
+    .join('. ');
+
+  const nextMedSubLabel = nextPendingPersonalMed?.reminderTimes[0]
+    ? `${getDayPartInfo(nextPendingPersonalMed.reminderTimes[0], lang).label} · ${getDayPartInfo(nextPendingPersonalMed.reminderTimes[0], lang).timeText}`
+    : combinedMedsCount > 0
+      ? `${combinedMedsCount} ${copy.home.medsTitle}`
+      : copy.home.scheduleFollowUp;
 
   return (
     <View style={styles.screen}>
@@ -208,17 +279,15 @@ export default function HomeDashboardScreen() {
         {isOfflineCached ? (
           <Pressable onPress={() => router.push('/privacy')}>
             <WellnestCard tone="peach" style={styles.offlineBanner}>
-              <Text style={styles.offlineTitle}>Offline mode · Showing saved care plan</Text>
-              <Text style={styles.offlineMeta}>
-                Clinician-confirmed snapshot is stored securely on this device. Tap to inspect ›
-              </Text>
+              <Text style={styles.offlineTitle}>{copy.home.offlineTitle}</Text>
+              <Text style={styles.offlineMeta}>{copy.home.offlineSub}</Text>
             </WellnestCard>
           </Pressable>
         ) : null}
 
         <PageIntro
-          eyebrow={`${formatRecoveryHeaderLabel()}  /  ${getRecoveryDayLabel(activeEpisode?.startedAt)}`}
-          title={`Good morning, ${firstName}`}
+          eyebrow={headerSub}
+          title={firstName ? `${copy.home.greetingPrefix} ${firstName}` : copy.tabs.home}
         />
 
         {combinedEpisodes.length > 1 ? (
@@ -232,7 +301,7 @@ export default function HomeDashboardScreen() {
                   style={[styles.episodeChip, selected && styles.episodeChipActive]}
                 >
                   <Text style={[styles.episodeChipText, selected && styles.episodeChipTextActive]}>
-                    {`${ep.facilityName}${ep.accessRole === 'CAREGIVER' ? ' (Caregiver)' : ''}`}
+                    {`${ep.facilityName}${ep.accessRole === 'CAREGIVER' ? ` (${copy.home.caregiverTag})` : ''}`}
                   </Text>
                 </Pressable>
               );
@@ -240,18 +309,103 @@ export default function HomeDashboardScreen() {
           </ScrollView>
         ) : null}
 
+        {/* Primary Next Medicine Card for 1-Tap Daily Action */}
+        <WellnestCard tone="white">
+          <View style={styles.nextMedTopRow}>
+            <Text style={styles.eyebrowTeal}>{copy.home.nextDoseEyebrow}</Text>
+            {nextPendingPersonalMed || firstHospitalMed ? (
+              <ListenButton
+                compact
+                textToRead={
+                  nextPendingPersonalMed
+                    ? `${nextPendingPersonalMed.title}. ${nextPendingPersonalMed.doseOrDetail ?? ''}`
+                    : `${firstHospitalMed?.structuredFields.name ?? ''}. ${firstHospitalMed?.structuredFields.frequency ?? ''}`
+                }
+              />
+            ) : null}
+          </View>
+
+          {nextPendingPersonalMed ? (
+            <>
+              <Text style={styles.medHeroName}>{nextPendingPersonalMed.title}</Text>
+              {nextPendingPersonalMed.doseOrDetail ? (
+                <Text style={styles.medHeroDose}>{nextPendingPersonalMed.doseOrDetail}</Text>
+              ) : null}
+              <TimeSlotPill
+                hhmm={nextPendingPersonalMed.reminderTimes[0] ?? '08:00'}
+                mealTiming={nextPendingPersonalMed.mealTiming}
+                lang={lang}
+              />
+              <View style={styles.quickActionRow}>
+                <View style={styles.flexOne}>
+                  <WellnestButton
+                    label={copy.home.markTaken}
+                    variant="mint"
+                    disabled={quickDoseMutation.isPending}
+                    onPress={() => quickDoseMutation.mutate('TAKEN')}
+                  />
+                </View>
+                <View style={styles.flexOne}>
+                  <WellnestButton
+                    label={copy.home.markMissed}
+                    variant="peach"
+                    disabled={quickDoseMutation.isPending}
+                    onPress={() => quickDoseMutation.mutate('SKIPPED')}
+                  />
+                </View>
+              </View>
+            </>
+          ) : firstHospitalMed ? (
+            <>
+              <Text style={styles.medHeroName}>{firstHospitalMed.structuredFields.name}</Text>
+              <Text style={styles.medHeroDose}>
+                {[firstHospitalMed.structuredFields.strength, firstHospitalMed.structuredFields.dose]
+                  .filter(Boolean)
+                  .join(' · ') || firstHospitalMed.rawSourceText}
+              </Text>
+              {firstHospitalMed.structuredFields.frequency ? (
+                <Text style={styles.planMeta}>{firstHospitalMed.structuredFields.frequency}</Text>
+              ) : null}
+              <WellnestButton
+                label={copy.home.viewAllMeds}
+                variant="outlined"
+                onPress={() => router.push('/(patient)/medications')}
+              />
+            </>
+          ) : (
+            <>
+              <Text style={styles.medHeroName}>{copy.home.nextDoseEmptyTitle}</Text>
+              <Text style={styles.planMeta}>{copy.home.nextDoseEmptySub}</Text>
+              <WellnestButton
+                label={copy.meds.addPersonalBtn}
+                variant="outlined"
+                onPress={() => router.push('/(patient)/medications')}
+              />
+            </>
+          )}
+          {doseFeedback ? <Text style={styles.feedbackText}>{doseFeedback}</Text> : null}
+        </WellnestCard>
+
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="Open recovery timeline"
+          accessibilityLabel={copy.home.progressEyebrow}
           onPress={() => router.push('/timeline')}
           style={({ pressed }) => [styles.navyHeroCard, pressed && styles.pressed]}
         >
           <View style={styles.heroLeft}>
-            <Text style={styles.heroEyebrow}>RECOVERY SCORE</Text>
+            <Text style={styles.heroEyebrow}>{copy.home.progressEyebrow}</Text>
             <Text style={styles.heroTitle}>
-              {recoveryPercent >= 75 ? 'Steady progress' : 'Taking it step by step'}
+              {totalTasksCount === 0
+                ? copy.home.progressNoTasks
+                : recoveryPercent >= 75
+                  ? copy.home.progressSteady
+                  : copy.home.progressStarted}
             </Text>
-            <Text style={styles.heroSub}>Based on your daily tasks & routines</Text>
+            <Text style={styles.heroSub}>
+              {totalTasksCount > 0
+                ? `${copy.home.progressSummaryPrefix}: ${completedTasksCount} / ${totalTasksCount}`
+                : copy.home.noTasksYet}
+            </Text>
           </View>
           <ProgressRing percent={recoveryPercent} />
         </Pressable>
@@ -265,9 +419,11 @@ export default function HomeDashboardScreen() {
             <View style={styles.iconCircleMint}>
               <Heart size={18} color={mobileTheme.colors.teal} strokeWidth={2.2} />
             </View>
-            <Text style={styles.shortcutTitle}>Daily tasks</Text>
+            <Text style={styles.shortcutTitle}>{copy.home.dailyTasksTitle}</Text>
             <Text style={styles.shortcutSub}>
-              {totalTasksCount > 0 ? `${completedTasksCount} of ${totalTasksCount} done` : 'No tasks yet'}
+              {totalTasksCount > 0
+                ? `${completedTasksCount} / ${totalTasksCount}`
+                : copy.home.noTasksYet}
             </Text>
           </Pressable>
 
@@ -279,10 +435,8 @@ export default function HomeDashboardScreen() {
             <View style={styles.iconCircleMint}>
               <Calendar size={18} color={mobileTheme.colors.teal} strokeWidth={2.2} />
             </View>
-            <Text style={styles.shortcutTitle}>Medicines</Text>
-            <Text style={styles.shortcutSub}>
-              {nextMed?.reminderTimes[0] ? `${nextMed.reminderTimes[0]} schedule` : 'View routine'}
-            </Text>
+            <Text style={styles.shortcutTitle}>{copy.home.medsTitle}</Text>
+            <Text style={styles.shortcutSub}>{nextMedSubLabel}</Text>
           </Pressable>
 
           <Pressable
@@ -293,11 +447,14 @@ export default function HomeDashboardScreen() {
             <View style={styles.iconCircleMint}>
               <Users size={18} color={mobileTheme.colors.teal} strokeWidth={2.2} />
             </View>
-            <Text style={styles.shortcutTitle}>Visits</Text>
+            <Text style={styles.shortcutTitle}>{copy.home.visitsTitle}</Text>
             <Text style={styles.shortcutSub}>
-              {nextVisit
-                ? new Date(nextVisit).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })
-                : 'Schedule follow-up'}
+              {nextVisit && nextVisit.includes('-')
+                ? new Date(nextVisit).toLocaleDateString(localeTag, {
+                    day: 'numeric',
+                    month: 'short',
+                  })
+                : copy.home.scheduleFollowUp}
             </Text>
           </Pressable>
         </View>
@@ -311,7 +468,7 @@ export default function HomeDashboardScreen() {
             <View style={styles.iconCircleWhite}>
               <Heart size={18} color={mobileTheme.colors.teal} strokeWidth={2.2} />
             </View>
-            <Text style={styles.toolTitle}>Health tracker</Text>
+            <Text style={styles.toolTitle}>{copy.home.healthTrackerTitle}</Text>
           </Pressable>
 
           <Pressable
@@ -322,52 +479,55 @@ export default function HomeDashboardScreen() {
             <View style={styles.iconCircleMint}>
               <Bookmark size={18} color={mobileTheme.colors.teal} strokeWidth={2.2} />
             </View>
-            <Text style={styles.toolTitle}>Journal</Text>
+            <Text style={styles.toolTitle}>{copy.home.journalTitle}</Text>
           </Pressable>
         </View>
 
-        <ActionListRow
-          icon={<Calendar size={18} color={mobileTheme.colors.teal} strokeWidth={2.2} />}
-          title="Upcoming surgery"
-          subtitle="Preparation checklist & clinic instructions"
-          onPress={() => router.push('/surgery')}
-        />
-
         {activeEpisode ? (
           <>
+            <ActionListRow
+              icon={<Calendar size={18} color={mobileTheme.colors.teal} strokeWidth={2.2} />}
+              title={copy.home.upcomingSurgeryTitle}
+              subtitle={copy.home.upcomingSurgerySub}
+              onPress={() => router.push('/surgery')}
+            />
+
             <WellnestCard tone="white">
               <View style={styles.doctorRow}>
                 <Image
                   source={careMedia.doctorPortrait}
                   style={styles.avatar}
-                  accessibilityLabel="Lead clinician portrait"
+                  accessibilityLabel={facilityLabel}
                 />
                 <View style={styles.doctorCopy}>
-                  <Text style={styles.planTitle}>Your discharge care plan</Text>
+                  <Text style={styles.planTitle}>{copy.home.dischargePlanTitle}</Text>
                   <Text style={styles.planMeta}>
-                    {`${currentVersion?.authorName ?? cachedPlan?.authorName ?? 'Care Team'} · ${facilityLabel}`}
+                    {`${currentVersion?.authorName ?? cachedPlan?.authorName ?? facilityLabel}`}
                   </Text>
                 </View>
               </View>
 
-              <VerificationBadge
-                state={
-                  (currentVersion?.verificationState ??
-                    cachedPlan?.verificationState ??
-                    'CLINICIAN_CONFIRMED') as 'CLINICIAN_CONFIRMED'
-                }
-              />
+              <View style={styles.badgeListenRow}>
+                <VerificationBadge
+                  state={
+                    (currentVersion?.verificationState ??
+                      cachedPlan?.verificationState ??
+                      'CLINICIAN_CONFIRMED') as 'CLINICIAN_CONFIRMED'
+                  }
+                />
+                {spokenSummary ? <ListenButton textToRead={spokenSummary} compact /> : null}
+              </View>
 
               <Text style={styles.planTimestamp}>
-                {`Last updated ${
+                {`${copy.home.lastUpdatedPrefix}: ${
                   currentVersion?.publishedAt
-                    ? new Date(currentVersion.publishedAt).toLocaleString('en-IN', {
+                    ? new Date(currentVersion.publishedAt).toLocaleString(localeTag, {
                         day: '2-digit',
                         month: 'short',
                         hour: '2-digit',
                         minute: '2-digit',
                       })
-                    : 'on latest clinic confirmation'
+                    : copy.home.onLatestConfirmation
                 }`}
               </Text>
 
@@ -377,25 +537,27 @@ export default function HomeDashboardScreen() {
                 style={({ pressed }) => [styles.diffBanner, pressed && styles.pressed]}
               >
                 <Text style={styles.diffBannerText}>
-                  {`What Changed in v${currentVersion?.versionNumber ?? cachedPlan?.versionNumber ?? 1}  →`}
+                  {`${copy.home.whatChangedPrefix} ${currentVersion?.versionNumber ?? cachedPlan?.versionNumber ?? 1}  →`}
                 </Text>
               </Pressable>
             </WellnestCard>
 
             <WellnestCard tone="white">
               <View style={styles.instructionBlock}>
-                <Text style={styles.instructionHeading}>Wound</Text>
-                <Text style={styles.instructionBody}>{woundText}</Text>
+                <Text style={styles.instructionHeading}>{copy.home.woundHeading}</Text>
+                <Text style={styles.instructionBody}>{woundText ?? copy.home.noWoundYet}</Text>
               </View>
               <View style={styles.instructionDivider} />
               <View style={styles.instructionBlock}>
-                <Text style={styles.instructionHeading}>Activity</Text>
-                <Text style={styles.instructionBody}>{activityText}</Text>
+                <Text style={styles.instructionHeading}>{copy.home.activityHeading}</Text>
+                <Text style={styles.instructionBody}>
+                  {activityText ?? copy.home.noActivityYet}
+                </Text>
               </View>
               <View style={styles.instructionDivider} />
               <View style={styles.instructionBlock}>
-                <Text style={styles.instructionHeading}>Diet</Text>
-                <Text style={styles.instructionBody}>{dietText}</Text>
+                <Text style={styles.instructionHeading}>{copy.home.dietHeading}</Text>
+                <Text style={styles.instructionBody}>{dietText ?? copy.home.noDietYet}</Text>
               </View>
             </WellnestCard>
 
@@ -404,21 +566,21 @@ export default function HomeDashboardScreen() {
                 <WellnestButton
                   label={
                     isAcknowledged
-                      ? 'Receipt Acknowledged ✓'
+                      ? copy.home.receiptAcked
                       : acknowledgeMutation.isPending
-                        ? 'Recording acknowledgement...'
-                        : 'Acknowledge Receipt'
+                        ? copy.home.acknowledging
+                        : copy.home.ackReceipt
                   }
                   disabled={isAcknowledged || acknowledgeMutation.isPending || isOfflineCached}
                   onPress={() => acknowledgeMutation.mutate()}
                 />
                 <WellnestButton
-                  label="Ask Question"
+                  label={copy.home.askQuestion}
                   variant="outlined"
                   onPress={() => router.push('/(patient)/tasks')}
                 />
                 <WellnestButton
-                  label={pdfMutation.isPending ? 'Preparing PDF...' : 'Download PDF Summary'}
+                  label={pdfMutation.isPending ? copy.home.preparingPdf : copy.home.downloadPdf}
                   variant="outlined"
                   disabled={pdfMutation.isPending || isOfflineCached}
                   onPress={() => {
@@ -432,13 +594,13 @@ export default function HomeDashboardScreen() {
             ) : (
               <View style={styles.actionStack}>
                 <WellnestCard tone="mint">
-                  <Text style={styles.caregiverNoteTitle}>Viewing as Named Caregiver</Text>
+                  <Text style={styles.caregiverNoteTitle}>{copy.home.caregiverModeTitle}</Text>
                   <Text style={styles.caregiverNoteBody}>
-                    {`Scoped permissions enforced for ${facilityLabel}. Use Tasks or Meds tabs to support your family member.`}
+                    {`${copy.home.caregiverModeBodyPrefix} ${facilityLabel}.`}
                   </Text>
                 </WellnestCard>
                 <WellnestButton
-                  label={pdfMutation.isPending ? 'Preparing PDF...' : 'Download PDF Summary'}
+                  label={pdfMutation.isPending ? copy.home.preparingPdf : copy.home.downloadPdf}
                   variant="outlined"
                   disabled={pdfMutation.isPending || isOfflineCached}
                   onPress={() => {
@@ -452,13 +614,10 @@ export default function HomeDashboardScreen() {
           </>
         ) : (
           <WellnestCard tone="mint">
-            <Text style={styles.caregiverNoteTitle}>Personal Routine Mode Active</Text>
-            <Text style={styles.caregiverNoteBody}>
-              Track your medicines, daily checklist, and vitals right away. When you receive a
-              hospital discharge QR or code, tap below to link it anytime.
-            </Text>
+            <Text style={styles.caregiverNoteTitle}>{copy.home.personalModeTitle}</Text>
+            <Text style={styles.caregiverNoteBody}>{copy.home.personalModeBody}</Text>
             <WellnestButton
-              label="Link Hospital Invite Code"
+              label={copy.home.linkHospitalBtn}
               onPress={() => router.push('/(auth)/invite')}
             />
           </WellnestCard>
@@ -467,18 +626,17 @@ export default function HomeDashboardScreen() {
 
       <WellnestDialog
         visible={diffModalOpen}
-        title={`Plan Version v${currentVersion?.versionNumber ?? cachedPlan?.versionNumber ?? 1} Details`}
+        title={`${copy.home.dischargePlanTitle} v${currentVersion?.versionNumber ?? cachedPlan?.versionNumber ?? 1}`}
         subtitle={
           currentVersion?.changeSummary ||
           versionDiffQuery.data?.diff?.summaryText ||
-          'Initial clinician-confirmed home recovery snapshot.'
+          copy.home.onLatestConfirmation
         }
-        primaryLabel="Done"
+        primaryLabel={copy.common.done}
         onPrimaryPress={() => setDiffModalOpen(false)}
         onRequestClose={() => setDiffModalOpen(false)}
       >
         <View style={styles.diffModalCard}>
-          <Text style={styles.diffModalLabel}>Reason for visit / pathway</Text>
           <Text style={styles.diffModalValue}>
             {currentVersion?.reasonForVisitApproved ??
               cachedPlan?.reasonForVisitApproved ??
@@ -486,7 +644,7 @@ export default function HomeDashboardScreen() {
           </Text>
           {versionDiffQuery.data?.hasDiff && versionDiffQuery.data.diff ? (
             <Text style={styles.diffModalMeta}>
-              {`Added instructions: ${versionDiffQuery.data.diff.instructionsAdded ?? 0} · Removed: ${versionDiffQuery.data.diff.instructionsRemoved ?? 0}`}
+              {`+${versionDiffQuery.data.diff.instructionsAdded ?? 0} / -${versionDiffQuery.data.diff.instructionsRemoved ?? 0}`}
             </Text>
           ) : null}
         </View>
@@ -524,13 +682,12 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   episodeChip: {
-    minHeight: 38,
+    paddingHorizontal: 14,
+    paddingVertical: 8,
     borderRadius: 999,
     borderWidth: 1,
     borderColor: mobileTheme.colors.borderStrong,
     backgroundColor: mobileTheme.colors.surfaceCard,
-    paddingHorizontal: 14,
-    justifyContent: 'center',
   },
   episodeChipActive: {
     backgroundColor: mobileTheme.colors.navy,
@@ -544,6 +701,36 @@ const styles = StyleSheet.create({
   episodeChipTextActive: {
     color: mobileTheme.colors.textInverse,
   },
+  nextMedTopRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 8,
+  },
+  eyebrowTeal: {
+    fontFamily: mobileTheme.fonts.bodySemiBold,
+    fontSize: 11,
+    letterSpacing: 1.2,
+    color: mobileTheme.colors.teal,
+  },
+  medHeroName: {
+    fontFamily: mobileTheme.fonts.headingBold,
+    fontSize: 19,
+    color: mobileTheme.colors.navy,
+  },
+  medHeroDose: {
+    fontFamily: mobileTheme.fonts.bodyMedium,
+    fontSize: 14,
+    color: mobileTheme.colors.textBody,
+  },
+  quickActionRow: {
+    flexDirection: 'row',
+    gap: 8,
+    marginTop: 4,
+  },
+  flexOne: {
+    flex: 1,
+  },
   navyHeroCard: {
     backgroundColor: mobileTheme.colors.navy,
     borderRadius: mobileTheme.radii.lg,
@@ -552,11 +739,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: 12,
-    elevation: 2,
-    shadowColor: '#000000',
-    shadowOpacity: 0.16,
-    shadowRadius: 6,
-    shadowOffset: { width: 0, height: 2 },
   },
   heroLeft: {
     flex: 1,
@@ -570,13 +752,14 @@ const styles = StyleSheet.create({
   },
   heroTitle: {
     fontFamily: mobileTheme.fonts.headingBold,
-    fontSize: 21,
-    lineHeight: 27,
+    fontSize: 20,
+    lineHeight: 26,
     color: mobileTheme.colors.textInverse,
   },
   heroSub: {
     fontFamily: mobileTheme.fonts.bodyRegular,
     fontSize: 13,
+    lineHeight: 18,
     color: mobileTheme.colors.mint,
   },
   shortcutRow: {
@@ -586,12 +769,11 @@ const styles = StyleSheet.create({
   shortcutCard: {
     flex: 1,
     backgroundColor: mobileTheme.colors.surfaceCard,
+    borderRadius: mobileTheme.radii.lg,
     borderWidth: 1,
     borderColor: mobileTheme.colors.border,
-    borderRadius: mobileTheme.radii.lg,
-    paddingHorizontal: 10,
-    paddingVertical: 12,
-    gap: 5,
+    padding: 12,
+    gap: 6,
   },
   iconCircleMint: {
     width: 34,
@@ -617,6 +799,7 @@ const styles = StyleSheet.create({
   shortcutSub: {
     fontFamily: mobileTheme.fonts.bodyRegular,
     fontSize: 12,
+    lineHeight: 16,
     color: mobileTheme.colors.textMuted,
   },
   toolsRow: {
@@ -625,43 +808,36 @@ const styles = StyleSheet.create({
   },
   toolCardMint: {
     flex: 1,
-    minHeight: 52,
     backgroundColor: mobileTheme.colors.mint,
     borderRadius: mobileTheme.radii.lg,
-    paddingHorizontal: 12,
-    paddingVertical: 9,
-    flexDirection: 'row',
-    alignItems: 'center',
+    borderWidth: 1,
+    borderColor: mobileTheme.colors.mintBorder,
+    padding: 13,
     gap: 8,
   },
   toolCardWhite: {
     flex: 1,
-    minHeight: 52,
     backgroundColor: mobileTheme.colors.surfaceCard,
+    borderRadius: mobileTheme.radii.lg,
     borderWidth: 1,
     borderColor: mobileTheme.colors.border,
-    borderRadius: mobileTheme.radii.lg,
-    paddingHorizontal: 12,
-    paddingVertical: 9,
-    flexDirection: 'row',
-    alignItems: 'center',
+    padding: 13,
     gap: 8,
   },
   toolTitle: {
     fontFamily: mobileTheme.fonts.bodySemiBold,
-    fontSize: 15,
+    fontSize: 14,
     color: mobileTheme.colors.navy,
-    flexShrink: 1,
   },
   doctorRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 10,
+    gap: 12,
   },
   avatar: {
-    width: 44,
-    height: 44,
-    borderRadius: 999,
+    width: 46,
+    height: 46,
+    borderRadius: 12,
   },
   doctorCopy: {
     flex: 1,
@@ -669,13 +845,20 @@ const styles = StyleSheet.create({
   },
   planTitle: {
     fontFamily: mobileTheme.fonts.headingBold,
-    fontSize: 17,
+    fontSize: 18,
     color: mobileTheme.colors.navy,
   },
   planMeta: {
     fontFamily: mobileTheme.fonts.bodyRegular,
     fontSize: 13,
     color: mobileTheme.colors.textMuted,
+  },
+  badgeListenRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 8,
   },
   planTimestamp: {
     fontFamily: mobileTheme.fonts.bodyRegular,
@@ -684,10 +867,9 @@ const styles = StyleSheet.create({
   },
   diffBanner: {
     backgroundColor: mobileTheme.colors.mint,
-    borderRadius: 10,
-    minHeight: 38,
-    paddingHorizontal: 10,
-    justifyContent: 'center',
+    borderRadius: 12,
+    paddingHorizontal: 14,
+    paddingVertical: 11,
   },
   diffBannerText: {
     fontFamily: mobileTheme.fonts.bodySemiBold,
@@ -697,13 +879,9 @@ const styles = StyleSheet.create({
   instructionBlock: {
     gap: 3,
   },
-  instructionDivider: {
-    height: 1,
-    backgroundColor: mobileTheme.colors.border,
-  },
   instructionHeading: {
     fontFamily: mobileTheme.fonts.bodySemiBold,
-    fontSize: 15,
+    fontSize: 16,
     color: mobileTheme.colors.navy,
   },
   instructionBody: {
@@ -712,9 +890,12 @@ const styles = StyleSheet.create({
     lineHeight: 20,
     color: mobileTheme.colors.textBody,
   },
+  instructionDivider: {
+    height: 1,
+    backgroundColor: mobileTheme.colors.border,
+  },
   actionStack: {
-    gap: 10,
-    marginTop: 2,
+    gap: 9,
   },
   feedbackText: {
     fontFamily: mobileTheme.fonts.bodyMedium,
@@ -723,7 +904,7 @@ const styles = StyleSheet.create({
   },
   caregiverNoteTitle: {
     fontFamily: mobileTheme.fonts.headingBold,
-    fontSize: 16,
+    fontSize: 17,
     color: mobileTheme.colors.navy,
   },
   caregiverNoteBody: {
@@ -738,25 +919,19 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: mobileTheme.colors.border,
     padding: 12,
-    gap: 6,
-  },
-  diffModalLabel: {
-    fontFamily: mobileTheme.fonts.bodySemiBold,
-    fontSize: 12,
-    color: mobileTheme.colors.teal,
+    gap: 4,
   },
   diffModalValue: {
-    fontFamily: mobileTheme.fonts.bodyRegular,
-    fontSize: 14,
-    lineHeight: 20,
+    fontFamily: mobileTheme.fonts.headingBold,
+    fontSize: 16,
     color: mobileTheme.colors.navy,
   },
   diffModalMeta: {
-    fontFamily: mobileTheme.fonts.bodyMedium,
+    fontFamily: mobileTheme.fonts.bodyRegular,
     fontSize: 13,
     color: mobileTheme.colors.textMuted,
   },
   pressed: {
-    opacity: 0.78,
+    opacity: 0.85,
   },
 });

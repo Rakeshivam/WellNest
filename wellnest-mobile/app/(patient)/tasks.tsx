@@ -10,11 +10,13 @@ import {
   WellnestCheckboxRow,
   WellnestInput,
 } from '@/components/ui/Controls';
+import { ListenButton } from '@/components/ui/ListenButton';
 import { UrgentHelpBanner } from '@/components/ui/UrgentHelpBanner';
 import { VerificationBadge } from '@/components/ui/VerificationBadge';
 import { WellnestDialog } from '@/components/ui/WellnestDialog';
 import { WellnestHeader } from '@/components/ui/WellnestHeader';
 import { mobileApi } from '@/lib/api';
+import { getLocaleTag, useMobileI18n } from '@/lib/i18n';
 import { makeIdempotencyKey } from '@/lib/idempotency';
 import {
   ForbiddenScopeError,
@@ -26,21 +28,23 @@ import {
 } from '@/lib/queries';
 import { mobileTheme } from '@/theme/tokens';
 
-const QUESTION_CATEGORY_LABELS: ReadonlyArray<{ key: QuestionCategory; label: string }> = [
-  { key: 'INSTRUCTION_CLARIFICATION', label: 'Instructions' },
-  { key: 'MEDICATION_CONCERN', label: 'Medicines' },
-  { key: 'APPOINTMENT_SCHEDULING', label: 'Visits' },
-  { key: 'WRONG_INFO_REPORT', label: 'Correction' },
-  { key: 'GENERAL', label: 'General' },
+const QUESTION_CATEGORY_KEYS: readonly QuestionCategory[] = [
+  'INSTRUCTION_CLARIFICATION',
+  'MEDICATION_CONCERN',
+  'APPOINTMENT_SCHEDULING',
+  'WRONG_INFO_REPORT',
+  'GENERAL',
 ];
 
 /**
  * Daily care checklist combining clinic-verified discharge tasks and personal
- * tasks, alongside persistent emergency notice and structured clinical Q&A.
+ * tasks, voice read-aloud, persistent emergency notice, and structured care-team Q&A.
  */
 export default function TasksAndQuestionsScreen() {
   const queryClient = useQueryClient();
   const { actor, selectedEpisodeId } = useMobileAuth();
+  const { lang, copy } = useMobileI18n();
+  const localeTag = getLocaleTag(lang);
 
   const [category, setCategory] = useState<QuestionCategory>('INSTRUCTION_CLARIFICATION');
   const [startedWhen, setStartedWhen] = useState('');
@@ -65,7 +69,7 @@ export default function TasksAndQuestionsScreen() {
   const tasksQuery = useEpisodeTasksQuery(episodeId);
 
   const emergencyPhone = carePlanQuery.data?.liveData?.episode.emergencyPhone ?? '108';
-  const facilityName = carePlanQuery.data?.liveData?.episode.facilityName ?? 'Clinic';
+  const facilityName = carePlanQuery.data?.liveData?.episode.facilityName ?? copy.common.clinicDefault;
 
   const completeEpisodeTaskMutation = useMutation({
     mutationFn: async (taskId: string) => {
@@ -73,7 +77,7 @@ export default function TasksAndQuestionsScreen() {
         params: { path: { id: taskId } },
         headers: { 'Idempotency-Key': makeIdempotencyKey() },
       });
-      if (error) throw new Error('Could not mark task completed.');
+      if (error) throw new Error(copy.tasks.noClinicTasks);
     },
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: ['mobile-episode-tasks', episodeId] });
@@ -90,7 +94,7 @@ export default function TasksAndQuestionsScreen() {
           scheduledForIso: new Date().toISOString(),
         },
       });
-      if (error) throw new Error('Could not complete personal task.');
+      if (error) throw new Error(copy.tasks.noPersonalTasks);
     },
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: ['mobile-personal-routines'] });
@@ -112,7 +116,7 @@ export default function TasksAndQuestionsScreen() {
           disclaimerAccepted: true,
         },
       });
-      if (error) throw new Error('Please enter at least 2 characters for the task title.');
+      if (error) throw new Error(copy.tasks.addTaskPlaceholder);
     },
     onSuccess: async () => {
       setNewTaskTitle('');
@@ -124,10 +128,9 @@ export default function TasksAndQuestionsScreen() {
 
   const submitQuestionMutation = useMutation({
     mutationFn: async () => {
-      if (!episodeId) throw new Error('Link a hospital invite first to message a care team.');
-      if (!ackNotEmergency) {
-        throw new Error('Confirm that this question is not an emergency.');
-      }
+      if (!episodeId) throw new Error(copy.tasks.linkCodeToAskHint);
+      if (!ackNotEmergency) throw new Error(copy.tasks.notEmergencyTitle);
+
       const composed = startedWhen.trim()
         ? `Started: ${startedWhen.trim()}. ${questionMessage.trim()}`
         : questionMessage.trim();
@@ -143,7 +146,7 @@ export default function TasksAndQuestionsScreen() {
       });
       if (error) {
         throw new Error(
-          (error as { message?: string } | undefined)?.message ?? 'Could not send question.',
+          (error as { message?: string } | undefined)?.message ?? copy.tasks.messagePlaceholder,
         );
       }
     },
@@ -151,7 +154,7 @@ export default function TasksAndQuestionsScreen() {
       setStartedWhen('');
       setQuestionMessage('');
       setAckNotEmergency(false);
-      setFeedback('Question routed to your clinic care team queue.');
+      setFeedback(copy.tasks.questionSentFeedback);
       await queryClient.invalidateQueries({ queryKey: ['mobile-episode-tasks', episodeId] });
     },
     onError: (err: Error) => setFeedback(err.message),
@@ -169,50 +172,60 @@ export default function TasksAndQuestionsScreen() {
   const questions = tasksQuery.data?.questions ?? [];
   const tasksScopeBlocked = tasksQuery.error instanceof ForbiddenScopeError;
 
+  const clinicTasksReadAloud = clinicTasks
+    .map((t) => `${t.title}. ${t.description ?? ''}`)
+    .join('. ');
+
   return (
     <View style={styles.screen}>
       <WellnestHeader />
 
       <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
-        <PageIntro eyebrow="A LITTLE PROGRESS, EVERY DAY" title="Tasks & questions" />
+        <PageIntro eyebrow={copy.tasks.eyebrow} title={copy.tasks.title} />
 
         <WellnestCard tone="white">
           <View style={styles.cardHeaderRow}>
-            <VerificationBadge state="CLINICIAN_CONFIRMED" labelOverride="Clinic-verified" />
+            {episodeId ? (
+              <VerificationBadge state="CLINICIAN_CONFIRMED" />
+            ) : (
+              <Text style={styles.sectionTitleCompact}>{copy.tasks.clinicChecklistTitle}</Text>
+            )}
             <Pressable accessibilityRole="button" onPress={() => setAddTaskOpen(true)}>
-              <Text style={styles.addTaskLink}>+ Add personal task</Text>
+              <Text style={styles.addTaskLink}>{copy.tasks.addPersonalTaskLink}</Text>
             </Pressable>
           </View>
 
-          {tasksScopeBlocked ? (
-            <Text style={styles.mutedText}>
-              Tasks were excluded by the patient’s caregiver sharing permissions.
-            </Text>
-          ) : clinicTasks.length === 0 ? (
-            <Text style={styles.mutedText}>
-              No hospital tasks assigned yet for this episode.
-            </Text>
-          ) : (
-            clinicTasks.map((task) => {
-              const checked =
-                task.status === 'PATIENT_COMPLETED' || task.status === 'STAFF_VERIFIED';
-              return (
-                <WellnestCheckboxRow
-                  key={task.id}
-                  title={task.title}
-                  subtitle={task.description ?? `Owner: ${task.ownerType} · Status: ${task.status}`}
-                  checked={checked}
-                  disabled={checked || completeEpisodeTaskMutation.isPending}
-                  onToggle={() => completeEpisodeTaskMutation.mutate(task.id)}
-                />
-              );
-            })
-          )}
+          {clinicTasksReadAloud ? (
+            <ListenButton textToRead={clinicTasksReadAloud} compact />
+          ) : null}
 
-          <Text style={styles.sectionDividerLabel}>Personal · Shared with your caregivers</Text>
+          {episodeId ? (
+            tasksScopeBlocked ? (
+              <Text style={styles.mutedText}>{copy.tasks.tasksHiddenByPatient}</Text>
+            ) : clinicTasks.length === 0 ? (
+              <Text style={styles.mutedText}>{copy.tasks.noClinicTasks}</Text>
+            ) : (
+              clinicTasks.map((task) => {
+                const checked =
+                  task.status === 'PATIENT_COMPLETED' || task.status === 'STAFF_VERIFIED';
+                return (
+                  <WellnestCheckboxRow
+                    key={task.id}
+                    title={task.title}
+                    subtitle={task.description ?? facilityName}
+                    checked={checked}
+                    disabled={checked || completeEpisodeTaskMutation.isPending}
+                    onToggle={() => completeEpisodeTaskMutation.mutate(task.id)}
+                  />
+                );
+              })
+            )
+          ) : null}
+
+          <Text style={styles.sectionDividerLabel}>{copy.tasks.personalChecklistDivider}</Text>
 
           {personalCareTasks.length === 0 ? (
-            <Text style={styles.mutedText}>No personal checklist items saved yet.</Text>
+            <Text style={styles.mutedText}>{copy.tasks.noPersonalTasks}</Text>
           ) : (
             personalCareTasks.map((item) => {
               const done = completedPersonalIds.has(item.id);
@@ -220,7 +233,7 @@ export default function TasksAndQuestionsScreen() {
                 <WellnestCheckboxRow
                   key={item.id}
                   title={item.title}
-                  subtitle="Added by you"
+                  subtitle={copy.tasks.addedByYou}
                   checked={done}
                   disabled={done || completePersonalTaskMutation.isPending}
                   onToggle={() => completePersonalTaskMutation.mutate(item.id)}
@@ -238,103 +251,128 @@ export default function TasksAndQuestionsScreen() {
 
         {feedback ? <Text style={styles.feedbackText}>{feedback}</Text> : null}
 
-        <WellnestCard tone="white">
-          <Text style={styles.formHeading}>Ask your care team</Text>
+        {episodeId ? (
+          <WellnestCard tone="white">
+            <Text style={styles.formHeading}>{copy.tasks.askTeamTitle}</Text>
 
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.catRow}>
-            {QUESTION_CATEGORY_LABELS.map((cat) => {
-              const active = category === cat.key;
-              return (
-                <Pressable
-                  key={cat.key}
-                  onPress={() => setCategory(cat.key)}
-                  style={[styles.catChip, active && styles.catChipActive]}
-                >
-                  <Text style={[styles.catText, active && styles.catTextActive]}>{cat.label}</Text>
-                </Pressable>
-              );
-            })}
-          </ScrollView>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.catRow}>
+              {QUESTION_CATEGORY_KEYS.map((key) => {
+                const active = category === key;
+                return (
+                  <Pressable
+                    key={key}
+                    onPress={() => setCategory(key)}
+                    style={[styles.catChip, active && styles.catChipActive]}
+                  >
+                    <Text style={[styles.catText, active && styles.catTextActive]}>
+                      {copy.tasks.categories[key]}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </ScrollView>
 
-          <WellnestInput
-            value={startedWhen}
-            onChangeText={setStartedWhen}
-            placeholder="When did it start? (e.g. This morning)"
-            accessibilityLabel="When did the concern start"
-          />
+            <WellnestInput
+              value={startedWhen}
+              onChangeText={setStartedWhen}
+              placeholder={copy.tasks.startedPlaceholder}
+              accessibilityLabel={copy.tasks.startedPlaceholder}
+            />
 
-          <WellnestInput
-            value={questionMessage}
-            onChangeText={setQuestionMessage}
-            multiline
-            placeholder="Describe your non-urgent question for the clinic..."
-            accessibilityLabel="Question details"
-          />
+            <WellnestInput
+              value={questionMessage}
+              onChangeText={setQuestionMessage}
+              multiline
+              placeholder={copy.tasks.messagePlaceholder}
+              accessibilityLabel={copy.tasks.messagePlaceholder}
+            />
 
-          <WellnestCheckboxRow
-            title="This is not an emergency"
-            subtitle={`I will call ${emergencyPhone} for chest pain, bleeding, or breathing trouble`}
-            checked={ackNotEmergency}
-            onToggle={() => setAckNotEmergency(!ackNotEmergency)}
-          />
+            <WellnestCheckboxRow
+              title={copy.tasks.notEmergencyTitle}
+              subtitle={`${copy.tasks.notEmergencySubPrefix} ${emergencyPhone}`}
+              checked={ackNotEmergency}
+              onToggle={() => setAckNotEmergency(!ackNotEmergency)}
+            />
 
-          <WellnestButton
-            label={submitQuestionMutation.isPending ? 'Sending...' : 'Send question'}
-            disabled={
-              !episodeId ||
-              !ackNotEmergency ||
-              questionMessage.trim().length < 5 ||
-              submitQuestionMutation.isPending
-            }
-            onPress={() => submitQuestionMutation.mutate()}
-          />
-        </WellnestCard>
+            <WellnestButton
+              label={submitQuestionMutation.isPending ? copy.common.sending : copy.tasks.sendQuestionBtn}
+              disabled={
+                !ackNotEmergency ||
+                questionMessage.trim().length < 5 ||
+                submitQuestionMutation.isPending
+              }
+              onPress={() => submitQuestionMutation.mutate()}
+            />
+          </WellnestCard>
+        ) : (
+          <WellnestCard tone="mint">
+            <Text style={styles.formHeading}>{copy.tasks.askTeamTitle}</Text>
+            <Text style={styles.mutedText}>{copy.tasks.linkCodeToAskHint}</Text>
+          </WellnestCard>
+        )}
 
         {questions.length > 0 ? (
           <WellnestCard tone="white">
-            <Text style={styles.formHeading}>{`Submitted Questions (${questions.length})`}</Text>
-            {questions.map((q) => (
-              <View key={q.id} style={styles.questionItem}>
-                <View style={styles.questionTop}>
-                  <Text style={styles.questionCat}>{q.category.replace(/_/g, ' ')}</Text>
-                  <VerificationBadge
-                    state={q.status === 'RESPONDED' || q.status === 'CLOSED' ? 'CLINICIAN_CONFIRMED' : 'STAFF_REVIEWED'}
-                    labelOverride={q.status}
-                  />
-                </View>
-                <Text style={styles.questionText}>{q.messageText}</Text>
-                {q.responseText ? (
-                  <View style={styles.replyBox}>
-                    <Text style={styles.replyLabel}>Care team reply:</Text>
-                    <Text style={styles.replyBody}>{q.responseText}</Text>
+            <Text style={styles.formHeading}>
+              {`${copy.tasks.submittedQuestionsPrefix} (${questions.length})`}
+            </Text>
+            {questions.map((q) => {
+              const responded = q.status === 'RESPONDED' || q.status === 'CLOSED';
+              const statusText = responded
+                ? lang === 'hi'
+                  ? 'जवाब आ गया'
+                  : 'Answered'
+                : lang === 'hi'
+                  ? 'टीम देख रही है'
+                  : 'In review';
+              return (
+                <View key={q.id} style={styles.questionItem}>
+                  <View style={styles.questionTop}>
+                    <Text style={styles.questionCat}>
+                      {copy.tasks.categories[q.category as QuestionCategory] ?? q.category}
+                    </Text>
+                    <VerificationBadge
+                      state={responded ? 'CLINICIAN_CONFIRMED' : 'STAFF_REVIEWED'}
+                      labelOverride={statusText}
+                    />
                   </View>
-                ) : (
-                  <Text style={styles.mutedText}>
-                    {`Response SLA target: ${new Date(q.responseDueAt).toLocaleString('en-IN')}`}
-                  </Text>
-                )}
-              </View>
-            ))}
+                  <Text style={styles.questionText}>{q.messageText}</Text>
+                  {q.responseText ? (
+                    <View style={styles.replyBox}>
+                      <View style={styles.cardHeaderRow}>
+                        <Text style={styles.replyLabel}>{copy.tasks.replyLabel}</Text>
+                        <ListenButton textToRead={q.responseText} compact />
+                      </View>
+                      <Text style={styles.replyBody}>{q.responseText}</Text>
+                    </View>
+                  ) : (
+                    <Text style={styles.mutedText}>
+                      {`${new Date(q.responseDueAt).toLocaleString(localeTag)}`}
+                    </Text>
+                  )}
+                </View>
+              );
+            })}
           </WellnestCard>
         ) : null}
       </ScrollView>
 
       <WellnestDialog
         visible={addTaskOpen}
-        title="Add personal care task"
-        subtitle="Personal tasks help you and invited family caregivers stay aligned."
-        primaryLabel={createPersonalTaskMutation.isPending ? 'Saving...' : 'Save task'}
+        title={copy.tasks.addTaskModalTitle}
+        subtitle={copy.tasks.addTaskModalSub}
+        primaryLabel={createPersonalTaskMutation.isPending ? copy.common.saving : copy.tasks.addTaskSubmit}
         primaryDisabled={newTaskTitle.trim().length < 2 || createPersonalTaskMutation.isPending}
         onPrimaryPress={() => createPersonalTaskMutation.mutate()}
-        secondaryLabel="Cancel"
+        secondaryLabel={copy.common.cancel}
         onSecondaryPress={() => setAddTaskOpen(false)}
         onRequestClose={() => setAddTaskOpen(false)}
       >
         <WellnestInput
           value={newTaskTitle}
           onChangeText={setNewTaskTitle}
-          placeholder="Example: Pack discharge folder for clinic visit"
-          accessibilityLabel="Personal care task title"
+          placeholder={copy.tasks.addTaskPlaceholder}
+          accessibilityLabel={copy.tasks.addTaskPlaceholder}
         />
       </WellnestDialog>
     </View>
@@ -357,6 +395,11 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: 8,
+  },
+  sectionTitleCompact: {
+    fontFamily: mobileTheme.fonts.headingBold,
+    fontSize: 17,
+    color: mobileTheme.colors.navy,
   },
   addTaskLink: {
     fontFamily: mobileTheme.fonts.bodySemiBold,
@@ -437,7 +480,7 @@ const styles = StyleSheet.create({
     backgroundColor: mobileTheme.colors.mint,
     borderRadius: 10,
     padding: 10,
-    gap: 3,
+    gap: 4,
   },
   replyLabel: {
     fontFamily: mobileTheme.fonts.bodySemiBold,

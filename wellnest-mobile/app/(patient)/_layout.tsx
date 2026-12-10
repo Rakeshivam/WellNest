@@ -3,6 +3,7 @@ import { AlarmClock, List, Users } from 'lucide-react-native';
 import { StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { WellnestBrandMark } from '@/components/ui/BrandMark';
+import { useMobileI18n } from '@/lib/i18n';
 import { mobileTheme } from '@/theme/tokens';
 
 function TabIconBadge({ focused, children }: { focused: boolean; children: React.ReactNode }) {
@@ -11,6 +12,7 @@ function TabIconBadge({ focused, children }: { focused: boolean; children: React
 
 export default function PatientTabsLayout() {
   const insets = useSafeAreaInsets();
+  const { copy } = useMobileI18n();
   const bottomPad = Math.max(insets.bottom, 8);
 
   return (
@@ -37,7 +39,7 @@ export default function PatientTabsLayout() {
       <Tabs.Screen
         name="index"
         options={{
-          title: 'Home',
+          title: copy.tabs.home,
           tabBarIcon: ({ focused }) => (
             <TabIconBadge focused={focused}>
               <WellnestBrandMark size={0.62} />
@@ -48,7 +50,7 @@ export default function PatientTabsLayout() {
       <Tabs.Screen
         name="medications"
         options={{
-          title: 'Meds',
+          title: copy.tabs.meds,
           tabBarIcon: ({ focused }) => (
             <TabIconBadge focused={focused}>
               <AlarmClock size={21} color={mobileTheme.colors.teal} strokeWidth={2.2} />
@@ -59,7 +61,7 @@ export default function PatientTabsLayout() {
       <Tabs.Screen
         name="tasks"
         options={{
-          title: 'Tasks',
+          title: copy.tabs.tasks,
           tabBarIcon: ({ focused }) => (
             <TabIconBadge focused={focused}>
               <List size={22} color={mobileTheme.colors.teal} strokeWidth={2.2} />
@@ -70,7 +72,7 @@ export default function PatientTabsLayout() {
       <Tabs.Screen
         name="caregivers"
         options={{
-          title: 'Care',
+          title: copy.tabs.care,
           tabBarIcon: ({ focused }) => (
             <TabIconBadge focused={focused}>
               <Users size={21} color={mobileTheme.colors.teal} strokeWidth={2.2} />

@@ -45,8 +45,8 @@ export const DEFAULT_PRIVACY_PREFERENCES: MobilePrivacyPreferences = {
 
 export const DEFAULT_CHECKLIST_STATE: CompanionChecklistState = {
   milestoneFollowUpDone: false,
-  surgeryRideDone: true,
-  surgeryDocumentsDone: true,
+  surgeryRideDone: false,
+  surgeryDocumentsDone: false,
   surgeryInstructionsDone: false,
 };
 

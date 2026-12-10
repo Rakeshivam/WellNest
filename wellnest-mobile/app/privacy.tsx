@@ -10,6 +10,7 @@ import {
 } from '@/components/ui/Controls';
 import { WellnestDialog } from '@/components/ui/WellnestDialog';
 import { WellnestHeader } from '@/components/ui/WellnestHeader';
+import { getLocaleTag, useMobileI18n } from '@/lib/i18n';
 import { buildPrivateLockScreenNotificationPreview } from '@/services/notifications/privacyPushHandler';
 import { getBiometricCapability } from '@/services/security/deviceSecurity';
 import { type CachedCarePlanSnapshot } from '@/services/storage/encryptedPlanCache';
@@ -17,12 +18,14 @@ import { expoEncryptedPlanCache } from '@/services/storage/expoStores';
 import { mobileTheme } from '@/theme/tokens';
 
 /**
- * Offline encrypted plan cache inspector, Android zero-PHI lock-screen preview,
+ * Offline encrypted plan cache inspector, zero-PHI lock-screen preview,
  * biometric unlock toggle, screenshot privacy switch, and one-tap device wipe.
  */
 export default function OfflineAndPushPrivacyScreen() {
   const router = useRouter();
   const { privacyPrefs, updatePrivacyPrefs } = useMobileAuth();
+  const { lang, copy } = useMobileI18n();
+  const localeTag = getLocaleTag(lang);
 
   const [cachedPlans, setCachedPlans] = useState<CachedCarePlanSnapshot[]>([]);
   const [biometricAvailable, setBiometricAvailable] = useState(false);
@@ -50,7 +53,7 @@ export default function OfflineAndPushPrivacyScreen() {
   const handleWipeCache = async () => {
     await expoEncryptedPlanCache.wipeAllClinicalData();
     await loadCacheAndDevice();
-    setFeedback('All cached clinical plans removed from this device immediately.');
+    setFeedback(copy.secondary.wipedFeedback);
   };
 
   return (
@@ -58,31 +61,28 @@ export default function OfflineAndPushPrivacyScreen() {
       <WellnestHeader showBack />
 
       <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
-        <PageIntro eyebrow="PRIVATE BY DEFAULT" title="Offline & push privacy" />
+        <PageIntro eyebrow={copy.secondary.privacyEyebrow} title={copy.secondary.privacyTitle} />
 
         <WellnestCard tone={latestCached ? 'mint' : 'peach'} style={styles.bannerCard}>
           <Text style={styles.bannerTitle}>
-            {latestCached
-              ? 'Offline cache active · Saved plan available'
-              : 'No clinician-confirmed plan cached locally'}
+            {latestCached ? copy.secondary.privacyCachedActive : copy.secondary.privacyNoCache}
           </Text>
           <Text style={styles.bannerMeta}>
             {latestCached
-              ? `Last synced ${new Date(latestCached.cachedAtIso).toLocaleString('en-IN')} · Auto-expires after 72h`
-              : 'Confirmed plans cache automatically once loaded online.'}
+              ? `${copy.home.lastUpdatedPrefix}: ${new Date(latestCached.cachedAtIso).toLocaleString(localeTag)}`
+              : copy.secondary.privacyNoCacheSub}
           </Text>
         </WellnestCard>
 
         <WellnestCard tone="white">
-          <Text style={styles.cardHeading}>Your saved care plan</Text>
+          <Text style={styles.cardHeading}>{copy.secondary.savedPlanHeading}</Text>
           <Text style={styles.cardBody}>
             {latestCached
-              ? `Version ${latestCached.versionNumber} · Read-only confirmed snapshot (${latestCached.facilityName ?? 'Hospital Clinic'})`
-              : 'Only clinician-confirmed plans can be saved offline. Unverified drafts are never cached.'}
+              ? `v${latestCached.versionNumber} · ${latestCached.facilityName ?? copy.common.clinicDefault}`
+              : copy.secondary.savedPlanNoneBody}
           </Text>
-          <Text style={styles.cardSubNote}>Questions & updates sync when online.</Text>
           <WellnestButton
-            label={latestCached ? 'Open cached plan' : 'Back to care plan'}
+            label={latestCached ? copy.secondary.openCachedPlan : copy.secondary.backToHome}
             disabled={false}
             onPress={() => {
               if (latestCached) {
@@ -95,7 +95,9 @@ export default function OfflineAndPushPrivacyScreen() {
         </WellnestCard>
 
         <View style={styles.lockscreenCard}>
-          <Text style={styles.lockEyebrow}>LOCK-SCREEN PREVIEW</Text>
+          <Text style={styles.lockEyebrow}>
+            {lang === 'hi' ? 'लॉक स्क्रीन पूर्वावलोकन' : 'LOCK-SCREEN PREVIEW'}
+          </Text>
           <Text style={styles.lockClock}>09:41</Text>
           <View style={styles.notificationBubble}>
             <Text style={styles.notifHeader}>{preview.appTitle}</Text>
@@ -106,34 +108,41 @@ export default function OfflineAndPushPrivacyScreen() {
 
         <WellnestCard tone="white">
           <WellnestSwitchRow
-            title="Private notifications"
-            subtitle="Only a generic update is shown on lock screen"
+            title={copy.secondary.careRemindersTitle}
+            subtitle={copy.secondary.careRemindersSub}
             value={privacyPrefs.privateNotifications}
             onValueChange={(next) => void updatePrivacyPrefs({ privateNotifications: next })}
           />
           <WellnestSwitchRow
-            title="Biometric app lock"
+            title={lang === 'hi' ? 'फिंगरप्रिंट या फेस लॉक' : 'Fingerprint / Face lock'}
             subtitle={
               biometricAvailable
-                ? 'Require fingerprint or Face ID when reopening Wellnest'
-                : 'Biometrics not enrolled on this device'
+                ? lang === 'hi'
+                  ? 'ऐप खोलते समय फ़ोन लॉक जाँच आवश्यक रखें'
+                  : 'Require device unlock when reopening Wellnest'
+                : lang === 'hi'
+                  ? 'इस फ़ोन पर बायोमेट्रिक लॉक चालू नहीं है'
+                  : 'Device lock is not set up on this phone'
             }
             value={privacyPrefs.biometricLockEnabled}
             onValueChange={(next) => void updatePrivacyPrefs({ biometricLockEnabled: next })}
           />
           <WellnestSwitchRow
-            title="Block screenshots (Android FLAG_SECURE)"
-            subtitle="Hides care screens in app switcher & blocks captures"
+            title={lang === 'hi' ? 'स्क्रीनशॉट सुरक्षा' : 'Block screenshots'}
+            subtitle={
+              lang === 'hi'
+                ? 'स्वास्थ्य जानकारी के स्क्रीनशॉट रोकने की सुरक्षा'
+                : 'Hides care screens in app switcher and blocks captures'
+            }
             value={privacyPrefs.screenCaptureBlocked}
             onValueChange={(next) => void updatePrivacyPrefs({ screenCaptureBlocked: next })}
           />
-          <Text style={styles.unlockHint}>Unlock Wellnest to view full care details.</Text>
         </WellnestCard>
 
         {feedback ? <Text style={styles.feedbackText}>{feedback}</Text> : null}
 
         <WellnestButton
-          label="Remove this device’s saved plan"
+          label={copy.secondary.wipeCacheBtn}
           variant="dangerOutline"
           onPress={() => void handleWipeCache()}
         />
@@ -141,27 +150,22 @@ export default function OfflineAndPushPrivacyScreen() {
 
       <WellnestDialog
         visible={Boolean(inspectPlan)}
-        title={`Cached Plan v${inspectPlan?.versionNumber ?? 1}`}
-        subtitle={
-          inspectPlan
-            ? `${inspectPlan.facilityName ?? 'Clinic'} · Confirmed snapshot (Offline Safe)`
-            : undefined
-        }
-        primaryLabel="Done"
+        title={`${copy.secondary.savedPlanHeading} v${inspectPlan?.versionNumber ?? 1}`}
+        subtitle={inspectPlan ? (inspectPlan.facilityName ?? copy.common.clinicDefault) : undefined}
+        primaryLabel={copy.common.done}
         onPrimaryPress={() => setInspectPlan(null)}
         onRequestClose={() => setInspectPlan(null)}
       >
         {inspectPlan ? (
           <View style={styles.cachedDetailBox}>
-            <Text style={styles.cachedDetailTitle}>Approved summary</Text>
             <Text style={styles.cachedDetailBody}>{inspectPlan.reasonForVisitApproved}</Text>
             {(inspectPlan.instructions ?? []).map((item, idx) => (
               <Text key={`${item.category}-${idx}`} style={styles.cachedDetailBody}>
-                {`• ${item.category}: ${item.approvedText}`}
+                {`• ${item.approvedText}`}
               </Text>
             ))}
             <Text style={styles.cachedEmergency}>
-              {`Emergency contact: ${inspectPlan.emergencyPhone}`}
+              {`${copy.common.urgentHelpCompact}: ${inspectPlan.emergencyPhone}`}
             </Text>
           </View>
         ) : null}

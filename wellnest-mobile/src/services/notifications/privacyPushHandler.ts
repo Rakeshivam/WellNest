@@ -1,7 +1,10 @@
 import Constants from 'expo-constants';
-import * as Notifications from 'expo-notifications';
 import { Platform } from 'react-native';
 import { mobileApi } from '@/lib/api';
+
+async function loadNotificationsModule() {
+  return import('expo-notifications');
+}
 
 export interface LockScreenNotificationPreview {
   readonly appTitle: string;
@@ -18,14 +21,18 @@ export function registerPrivacyNotificationHandler(): void {
   if (Platform.OS === 'web') {
     return;
   }
-  Notifications.setNotificationHandler({
-    handleNotification: async () => ({
-      shouldShowBanner: true,
-      shouldShowList: true,
-      shouldPlaySound: true,
-      shouldSetBadge: false,
-    }),
-  });
+  void loadNotificationsModule()
+    .then((Notifications) => {
+      Notifications.setNotificationHandler({
+        handleNotification: async () => ({
+          shouldShowBanner: true,
+          shouldShowList: true,
+          shouldPlaySound: true,
+          shouldSetBadge: false,
+        }),
+      });
+    })
+    .catch(() => undefined);
 }
 
 /**
@@ -58,6 +65,7 @@ export async function registerDevicePushToken(): Promise<string | null> {
     return null;
   }
   try {
+    const Notifications = await loadNotificationsModule();
     const currentPerm = await Notifications.getPermissionsAsync();
     let status = currentPerm.status;
     if (status !== 'granted') {

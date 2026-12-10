@@ -90,10 +90,21 @@ export function AuthSplitShell({
       </aside>
 
       <main className="flex flex-1 flex-col justify-between bg-white px-4 py-5 sm:px-8 lg:px-11 lg:py-7">
-        <div className="flex items-center justify-between text-xs">
-          <div className="flex items-center gap-2 font-semibold text-[#475569]">
-            <Lock className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>Secure access</span>
+        <div className="flex items-center justify-between gap-3 text-xs">
+          <div className="flex items-center gap-3 font-semibold text-[#475569]">
+            {backToLanding && (
+              <Link
+                href="/"
+                className="hidden items-center gap-1.5 rounded-[7px] border border-[#DCE5E9] bg-[#F8FAFC] px-2.5 py-1 text-xs font-semibold text-[#0F4C5C] transition-colors hover:border-[#0F766E] hover:text-[#0F766E] lg:inline-flex"
+              >
+                <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+                Back to home
+              </Link>
+            )}
+            <span className="inline-flex items-center gap-1.5">
+              <Lock className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>Secure access</span>
+            </span>
           </div>
 
           {topAction.href ? (

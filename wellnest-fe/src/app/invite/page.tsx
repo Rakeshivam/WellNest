@@ -7,7 +7,7 @@ import { InviteIdentityCard } from '@/components/auth/InviteIdentityCard';
 
 function InvitePageContent() {
   const searchParams = useSearchParams();
-  const code = searchParams.get('code') || 'WN-PILOT-1001';
+  const code = searchParams.get('code') ?? '';
 
   return (
     <AuthSplitShell
@@ -17,6 +17,7 @@ function InvitePageContent() {
       subtitle="Know who invited you, verify it’s you, and choose how your information is used."
       highlights={['Verified care team', 'Your choices']}
       topAction={{ label: 'Staff sign-in', href: '/login?mode=staff' }}
+      backToLanding
     >
       <InviteIdentityCard initialCode={code} />
     </AuthSplitShell>

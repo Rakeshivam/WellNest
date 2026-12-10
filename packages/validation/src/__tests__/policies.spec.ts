@@ -5,7 +5,12 @@ import {
   hasCaregiverScope,
   isCaregiverGrantActive,
 } from '../policies.js';
-import { personalRoutineCreateSchema, staffLoginSchema } from '../schemas.js';
+import {
+  normalizeOtpIdentifier,
+  otpRequestSchema,
+  personalRoutineCreateSchema,
+  staffLoginSchema,
+} from '../schemas.js';
 
 describe('Clinical verification and caregiver safety policies', () => {
   it('blocks coordinators from directly promoting plans to CLINICIAN_CONFIRMED', () => {
@@ -103,5 +108,21 @@ describe('Clinical verification and caregiver safety policies', () => {
       totpCode: '123',
     });
     expect(missingMfa.success).toBe(false);
+  });
+
+  it('validates and normalizes OTP identifiers cleanly', () => {
+    expect(normalizeOtpIdentifier('9876543210', 'SMS')).toBe('+919876543210');
+    expect(normalizeOtpIdentifier('+91 98765-43210', 'SMS')).toBe('+919876543210');
+    expect(normalizeOtpIdentifier('Dr.Rao@Wellnest.Local', 'EMAIL')).toBe('dr.rao@wellnest.local');
+
+    expect(otpRequestSchema.safeParse({ identifier: '076347633', channel: 'SMS' }).success).toBe(
+      false,
+    );
+    expect(otpRequestSchema.safeParse({ identifier: 'not-an-email', channel: 'EMAIL' }).success).toBe(
+      false,
+    );
+    expect(otpRequestSchema.safeParse({ identifier: '9876543210', channel: 'SMS' }).success).toBe(
+      true,
+    );
   });
 });

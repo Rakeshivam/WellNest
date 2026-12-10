@@ -11,13 +11,13 @@ import { ToggleSwitch } from '@/components/ui/ToggleSwitch';
 import { wellnestApi } from '@/lib/api-client';
 import { cn } from '@/lib/cn';
 
-export function InviteIdentityCard({ initialCode = 'WN-PILOT-1001' }: { initialCode?: string }) {
+export function InviteIdentityCard({ initialCode = '' }: { initialCode?: string }) {
   const router = useRouter();
   const { session, isReady } = useAuth();
 
   const [inviteCode, setInviteCode] = useState(initialCode);
   const [method, setMethod] = useState<InviteVerificationMethod>('DOB');
-  const [verificationValue, setVerificationValue] = useState('1988-04-12');
+  const [verificationValue, setVerificationValue] = useState('');
   const [careCoordinationConsent, setCareCoordinationConsent] = useState(false);
   const [remindersConsent, setRemindersConsent] = useState(true);
   const [feedbackConsent, setFeedbackConsent] = useState(false);
@@ -116,7 +116,7 @@ export function InviteIdentityCard({ initialCode = 'WN-PILOT-1001' }: { initialC
         <input
           value={inviteCode}
           onChange={(e) => setInviteCode(e.target.value)}
-          placeholder="WN-PILOT-1001"
+          placeholder="e.g. WN-PILOT-1002"
           className="h-[42px] w-full rounded-[10px] border border-[#A2B3C0] px-3 font-mono text-[13px] uppercase text-[#0F172A] focus:border-[#0F766E] focus:outline-none"
         />
       </label>
@@ -157,7 +157,7 @@ export function InviteIdentityCard({ initialCode = 'WN-PILOT-1001' }: { initialC
                 type="button"
                 onClick={() => {
                   setMethod(opt.id);
-                  setVerificationValue(opt.id === 'DOB' ? '1988-04-12' : '1001');
+                  setVerificationValue('');
                 }}
                 className={cn(
                   'rounded-[8px] border px-2 py-1.5 text-[12px] font-semibold transition-colors',
@@ -180,7 +180,7 @@ export function InviteIdentityCard({ initialCode = 'WN-PILOT-1001' }: { initialC
                 required
                 value={verificationValue}
                 onChange={(e) => setVerificationValue(e.target.value)}
-                placeholder={method === 'DOB' ? 'YYYY-MM-DD' : '1001'}
+                placeholder={method === 'DOB' ? 'YYYY-MM-DD (e.g. 1958-03-14)' : 'e.g. 1002'}
                 className="w-full font-mono text-[13px] text-[#0F172A] focus:outline-none"
               />
               <Calendar className="h-[17px] w-[17px] shrink-0 text-[#59687A]" aria-hidden="true" />
@@ -255,13 +255,29 @@ export function InviteIdentityCard({ initialCode = 'WN-PILOT-1001' }: { initialC
         </button>
       </form>
 
-      <div className="text-center">
+      <div className="flex flex-wrap items-center justify-center gap-5 text-center">
+        {session && session.actor.kind !== 'STAFF' ? (
+          <Link
+            href="/patient"
+            className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-[#0F766E] hover:underline"
+          >
+            <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+            Back to Patient Portal
+          </Link>
+        ) : (
+          <Link
+            href="/login"
+            className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-[#0F766E] hover:underline"
+          >
+            <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+            Back to sign-in
+          </Link>
+        )}
         <Link
-          href="/login"
-          className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-[#0F766E] hover:underline"
+          href="/"
+          className="text-[13px] font-medium text-[#526570] hover:text-[#0F4C5C] hover:underline"
         >
-          <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-          Back to sign-in
+          Back to home
         </Link>
       </div>
     </div>

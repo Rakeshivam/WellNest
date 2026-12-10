@@ -31,8 +31,17 @@ export function WellnestDialog({
   onRequestClose,
   children,
 }: WellnestDialogProps) {
+  if (!visible) {
+    return null;
+  }
+
   return (
-    <Modal visible={visible} transparent animationType="fade" onRequestClose={onRequestClose}>
+    <Modal
+      visible={visible}
+      transparent
+      animationType={Platform.OS === 'web' ? 'none' : 'fade'}
+      onRequestClose={onRequestClose}
+    >
       <KeyboardAvoidingView
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
         style={styles.backdrop}

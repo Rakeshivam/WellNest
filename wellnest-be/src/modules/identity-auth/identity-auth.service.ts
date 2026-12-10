@@ -8,7 +8,7 @@ import {
 } from '@nestjs/common';
 import { and, desc, eq, gt, isNull, or } from 'drizzle-orm';
 import { randomUUID } from 'node:crypto';
-import type { ActorKind, StaffRole } from '@wellnest/validation';
+import { normalizeOtpIdentifier, type ActorKind, type StaffRole } from '@wellnest/validation';
 import type { AuthenticatedActor } from '../../common/guards/policy.guard';
 import {
   generateNumericOtp,
@@ -46,7 +46,7 @@ export class IdentityAuthService {
   ) {}
 
   async requestOtp(dto: OtpRequestDto) {
-    const normalized = dto.identifier.trim().toLowerCase();
+    const normalized = normalizeOtpIdentifier(dto.identifier, dto.channel);
     const rateKey = `wellnest:otp_rate:${sha256Hex(normalized)}`;
     const count = await this.redis.client.incr(rateKey).catch(() => 1);
     if (count === 1) {
@@ -90,7 +90,7 @@ export class IdentityAuthService {
   }
 
   async verifyOtp(dto: OtpVerifyDto) {
-    const normalized = dto.identifier.trim().toLowerCase();
+    const normalized = normalizeOtpIdentifier(dto.identifier);
     const now = new Date();
 
     const challenges = await this.database.db

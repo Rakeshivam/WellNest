@@ -5533,7 +5533,13 @@
                         "totalPatientLinks",
                         "pendingPilotRequests",
                         "databaseStatus",
-                        "redisStatus"
+                        "redisStatus",
+                        "totalAuditEvents",
+                        "totalDocuments",
+                        "totalNotifications",
+                        "totalIntegrationEvents",
+                        "smtpEndpoint",
+                        "objectStorageMode"
                       ],
                       "properties": {
                         "totalFacilities": {
@@ -5555,6 +5561,24 @@
                           "type": "string"
                         },
                         "redisStatus": {
+                          "type": "string"
+                        },
+                        "totalAuditEvents": {
+                          "type": "number"
+                        },
+                        "totalDocuments": {
+                          "type": "number"
+                        },
+                        "totalNotifications": {
+                          "type": "number"
+                        },
+                        "totalIntegrationEvents": {
+                          "type": "number"
+                        },
+                        "smtpEndpoint": {
+                          "type": "string"
+                        },
+                        "objectStorageMode": {
                           "type": "string"
                         }
                       }

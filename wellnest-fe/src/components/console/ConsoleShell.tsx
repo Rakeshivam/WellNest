@@ -2,7 +2,7 @@
 
 import { useState, type ReactNode } from 'react';
 import Link from 'next/link';
-import { ChevronDown, LogOut, ShieldCheck, Terminal } from 'lucide-react';
+import { ArrowLeft, ChevronDown, Home, LogOut, ShieldCheck, Terminal } from 'lucide-react';
 import type { StoredAuthSession } from '@/lib/auth-session';
 import { formatStaffRoleLabel, type ConsoleTab } from './console-types';
 
@@ -59,6 +59,15 @@ export function ConsoleShell({
         </div>
 
         <div className="relative ml-auto flex items-center gap-3">
+          {session.actor.staffRole === 'SYSTEM_ADMIN' && (
+            <Link
+              href="/admin"
+              className="inline-flex items-center gap-1.5 rounded-[6px] border border-[#2dd4bf]/40 bg-[#134e4a] px-3 py-1.5 text-[12px] font-semibold text-[#ccfbf1] transition-colors hover:bg-[#0f766e] hover:text-white"
+            >
+              <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>Super Admin (/admin)</span>
+            </Link>
+          )}
           <span className="hidden items-center gap-1.5 rounded-[6px] bg-[#134e4a] px-2.5 py-1.5 text-[12px] font-medium text-[#99f6e4] sm:inline-flex">
             ✓ Staff MFA Verified
           </span>
@@ -104,6 +113,14 @@ export function ConsoleShell({
                 <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>Governance &amp; Audit</span>
               </button>
+              <Link
+                href="/"
+                onClick={() => setMenuOpen(false)}
+                className="flex w-full items-center gap-2 rounded-[6px] px-3 py-2 text-left text-xs font-medium text-[#334155] hover:bg-[#f8fafc] hover:text-[#0f172a]"
+              >
+                <Home className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Wellnest landing (/)</span>
+              </Link>
               <button
                 type="button"
                 onClick={() => {

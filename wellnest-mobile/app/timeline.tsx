@@ -10,7 +10,13 @@ import {
 } from '@/components/ui/Controls';
 import { ProgressRing } from '@/components/ui/ProgressRing';
 import { WellnestHeader } from '@/components/ui/WellnestHeader';
-import { useEpisodeCarePlanQuery, useMyEpisodesQuery } from '@/lib/queries';
+import { getLocaleTag, useMobileI18n } from '@/lib/i18n';
+import {
+  useEpisodeCarePlanQuery,
+  useEpisodeTasksQuery,
+  useMyEpisodesQuery,
+  usePersonalRoutinesQuery,
+} from '@/lib/queries';
 import {
   type CompanionChecklistState,
   DEFAULT_CHECKLIST_STATE,
@@ -19,15 +25,20 @@ import { expoCompanionStore } from '@/services/storage/expoStores';
 import { mobileTheme } from '@/theme/tokens';
 
 /**
- * Chronological recovery milestones, interactive check-in tracking, and streak achievement.
+ * Recovery milestones derived strictly from linked hospital episodes, clinical
+ * tasks, personal routines, and explicit follow-up completion toggles.
  */
 export default function RecoveryTimelineScreen() {
   const { actor, selectedEpisodeId } = useMobileAuth();
+  const { lang, copy } = useMobileI18n();
+  const localeTag = getLocaleTag(lang);
   const [checklist, setChecklist] = useState<CompanionChecklistState>(DEFAULT_CHECKLIST_STATE);
 
   const myEpisodesQuery = useMyEpisodesQuery(Boolean(actor));
   const episodeId = selectedEpisodeId ?? myEpisodesQuery.data?.[0]?.episodeId ?? null;
   const carePlanQuery = useEpisodeCarePlanQuery(episodeId);
+  const tasksQuery = useEpisodeTasksQuery(episodeId);
+  const routinesQuery = usePersonalRoutinesQuery(Boolean(actor));
 
   useFocusEffect(
     useCallback(() => {
@@ -42,13 +53,53 @@ export default function RecoveryTimelineScreen() {
     setChecklist(next);
   };
 
-  const pathway =
-    carePlanQuery.data?.liveData?.episode.pathway ??
-    carePlanQuery.data?.cachedSnapshot?.facilityName ??
-    'Home recovery plan';
+  const episode = carePlanQuery.data?.liveData?.episode ?? null;
+  const currentVersion = carePlanQuery.data?.liveData?.currentVersion ?? null;
+  const clinicTasks = tasksQuery.data?.tasks ?? [];
+  const personalItems = routinesQuery.data?.items ?? [];
 
-  const completedMilestones = 3 + (checklist.milestoneFollowUpDone ? 1 : 0);
-  const progressPercent = Math.round((completedMilestones / 4) * 100);
+  const milestones: Array<{ title: string; subtitle: string; done: boolean }> = [];
+  if (episode) {
+    milestones.push({
+      title: lang === 'hi' ? 'अस्पताल से छुट्टी जुड़ी' : 'Hospital care linked',
+      subtitle: `${episode.facilityName} · ${new Date(episode.startedAt).toLocaleDateString(localeTag)}`,
+      done: true,
+    });
+  }
+  if (currentVersion) {
+    milestones.push({
+      title: lang === 'hi' ? `देखभाल प्लान संस्करण ${currentVersion.versionNumber}` : `Doctor care plan v${currentVersion.versionNumber}`,
+      subtitle: currentVersion.publishedAt
+        ? new Date(currentVersion.publishedAt).toLocaleDateString(localeTag)
+        : copy.verification.CLINICIAN_CONFIRMED,
+      done: Boolean(carePlanQuery.data?.liveData?.currentAcknowledgement),
+    });
+  }
+  for (const task of clinicTasks.slice(0, 4)) {
+    const done = task.status === 'PATIENT_COMPLETED' || task.status === 'STAFF_VERIFIED';
+    milestones.push({
+      title: task.title,
+      subtitle: done
+        ? lang === 'hi'
+          ? 'पूरा हुआ'
+          : 'Completed'
+        : lang === 'hi'
+          ? 'बाकी है'
+          : 'Pending',
+      done,
+    });
+  }
+  if (milestones.length === 0 && personalItems.length > 0) {
+    milestones.push({
+      title: lang === 'hi' ? 'व्यक्तिगत दिनचर्या शुरू हुई' : 'Personal routine started',
+      subtitle: `${personalItems.length} ${lang === 'hi' ? 'सक्रिय आइटम' : 'active item(s)'}`,
+      done: true,
+    });
+  }
+
+  const doneCount = milestones.filter((m) => m.done).length + (checklist.milestoneFollowUpDone ? 1 : 0);
+  const totalCount = milestones.length + (episode ? 1 : 0);
+  const progressPercent = totalCount > 0 ? Math.round((doneCount / totalCount) * 100) : 0;
 
   return (
     <View style={styles.screen}>
@@ -56,56 +107,61 @@ export default function RecoveryTimelineScreen() {
 
       <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
         <PageIntro
-          eyebrow="THE RECOVERY PATH"
-          title="Recovery timeline"
-          subtitle="See your milestones, one day at a time."
+          eyebrow={copy.secondary.timelineEyebrow}
+          title={copy.secondary.timelineScreenTitle}
+          subtitle={copy.secondary.timelineScreenSub}
         />
 
         <View style={styles.navyHeroCard}>
           <View style={styles.heroLeft}>
-            <Text style={styles.heroEyebrow}>WEEK 02 / REBUILD</Text>
+            <Text style={styles.heroEyebrow}>{copy.home.progressEyebrow}</Text>
             <Text style={styles.heroTitle}>
-              {progressPercent === 100 ? 'All milestones reached' : 'Consistent recovery'}
+              {totalCount === 0
+                ? copy.home.progressNoTasks
+                : progressPercent >= 75
+                  ? copy.home.progressSteady
+                  : copy.home.progressStarted}
             </Text>
-            <Text style={styles.heroSub}>{pathway}</Text>
+            <Text style={styles.heroSub}>
+              {episode ? `${episode.facilityName} · ${episode.pathway}` : copy.secondary.personalWorkspaceLabel}
+            </Text>
           </View>
           <ProgressRing percent={progressPercent} />
         </View>
 
-        <Text style={styles.sectionTitle}>Your milestones</Text>
-
-        {[
-          { title: 'Discharged home', subtitle: '04 Jun · Completed' },
-          { title: 'First wound review', subtitle: '07 Jun · Completed' },
-          { title: 'One week at home', subtitle: '11 Jun · Completed' },
-        ].map((milestone) => (
-          <View key={milestone.title} style={styles.milestoneRow}>
-            <View style={styles.iconCircle}>
-              <Calendar size={18} color={mobileTheme.colors.teal} strokeWidth={2.2} />
+        {milestones.length === 0 ? (
+          <WellnestCard tone="mint">
+            <Text style={styles.rowTitle}>{copy.secondary.timelineNoClinicTitle}</Text>
+            <Text style={styles.rowSub}>{copy.secondary.timelineNoClinicBody}</Text>
+          </WellnestCard>
+        ) : (
+          milestones.map((milestone, idx) => (
+            <View key={`${milestone.title}-${idx}`} style={styles.milestoneRow}>
+              <View style={styles.iconCircle}>
+                <Calendar size={18} color={mobileTheme.colors.teal} strokeWidth={2.2} />
+              </View>
+              <View style={styles.flexOne}>
+                <Text style={styles.rowTitle}>{milestone.title}</Text>
+                <Text style={styles.rowSub}>{milestone.subtitle}</Text>
+              </View>
             </View>
-            <View style={styles.flexOne}>
-              <Text style={styles.rowTitle}>{milestone.title}</Text>
-              <Text style={styles.rowSub}>{milestone.subtitle}</Text>
-            </View>
-          </View>
-        ))}
+          ))
+        )}
 
-        <WellnestCard tone="white" style={styles.checkboxCard}>
-          <WellnestCheckboxRow
-            title="Follow-up check-in"
-            subtitle="Mark when your post-discharge check-in is complete"
-            checked={checklist.milestoneFollowUpDone}
-            onToggle={() => void toggleFollowUp()}
-          />
-        </WellnestCard>
-
-        <WellnestCard tone="mint">
-          <Text style={styles.achievementEyebrow}>ACHIEVEMENT UNLOCKED</Text>
-          <Text style={styles.achievementTitle}>First week at home</Text>
-          <Text style={styles.achievementBody}>
-            Seven days of showing up steadily for your recovery routine.
-          </Text>
-        </WellnestCard>
+        {episode ? (
+          <WellnestCard tone="white" style={styles.checkboxCard}>
+            <WellnestCheckboxRow
+              title={lang === 'hi' ? 'फॉलो-अप जाँच पूरी हुई' : 'Follow-up check-in complete'}
+              subtitle={
+                lang === 'hi'
+                  ? 'अस्पताल के बाद पहली जाँच होने पर निशान लगाएँ'
+                  : 'Mark when your post-discharge clinic check-in is complete'
+              }
+              checked={checklist.milestoneFollowUpDone}
+              onToggle={() => void toggleFollowUp()}
+            />
+          </WellnestCard>
+        ) : null}
       </ScrollView>
     </View>
   );
@@ -152,12 +208,6 @@ const styles = StyleSheet.create({
     fontSize: 13,
     color: mobileTheme.colors.mint,
   },
-  sectionTitle: {
-    fontFamily: mobileTheme.fonts.headingBold,
-    fontSize: 18,
-    color: mobileTheme.colors.navy,
-    marginTop: 2,
-  },
   milestoneRow: {
     backgroundColor: mobileTheme.colors.surfaceCard,
     borderWidth: 1,
@@ -192,21 +242,5 @@ const styles = StyleSheet.create({
   },
   checkboxCard: {
     paddingVertical: 8,
-  },
-  achievementEyebrow: {
-    fontFamily: mobileTheme.fonts.bodySemiBold,
-    fontSize: 11,
-    letterSpacing: 1.2,
-    color: mobileTheme.colors.teal,
-  },
-  achievementTitle: {
-    fontFamily: mobileTheme.fonts.headingBold,
-    fontSize: 18,
-    color: mobileTheme.colors.navy,
-  },
-  achievementBody: {
-    fontFamily: mobileTheme.fonts.bodyRegular,
-    fontSize: 14,
-    color: mobileTheme.colors.textBody,
   },
 });
