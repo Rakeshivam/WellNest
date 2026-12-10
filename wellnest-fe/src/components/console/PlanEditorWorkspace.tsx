@@ -2,8 +2,8 @@
 
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { CheckCircle2, FilePlus2, Lock } from 'lucide-react';
-import { wellnestApi } from '@/lib/api-client';
+import { CheckCircle2, Download, FilePlus2, Lock } from 'lucide-react';
+import { downloadAuthenticatedFile, wellnestApi } from '@/lib/api-client';
 import { makeIdempotencyKey } from '@/lib/patient-portal-queries';
 import { VersionDiffModal } from './VersionDiffModal';
 import {
@@ -71,6 +71,7 @@ export function PlanEditorWorkspace({
   const [attachOpen, setAttachOpen] = useState(false);
   const [docTitle, setDocTitle] = useState('Discharge_summary.pdf');
   const [docContent, setDocContent] = useState('');
+  const [docDownloading, setDocDownloading] = useState(false);
 
   // Inline editor fields
   const [editingBlock, setEditingBlock] = useState<'HOME' | 'WARNING' | 'FOLLOWUP' | null>(null);
@@ -540,6 +541,33 @@ export function PlanEditorWorkspace({
               <FilePlus2 className="h-3.5 w-3.5" aria-hidden="true" />
               <span>Attach</span>
             </button>
+            {activeDocId ? (
+              <button
+                type="button"
+                disabled={docDownloading}
+                onClick={() => {
+                  setDocDownloading(true);
+                  void downloadAuthenticatedFile({
+                    path: `/v1/episodes/${episode.episodeId}/documents/${activeDocId}/download`,
+                    fallbackFileName: docContentQuery.data?.title ?? 'discharge-document.pdf',
+                  })
+                    .catch((err: unknown) => {
+                      setBannerMsg({
+                        tone: 'rose',
+                        text:
+                          err instanceof Error ? err.message : 'Could not download source document.',
+                      });
+                    })
+                    .finally(() => {
+                      setDocDownloading(false);
+                    });
+                }}
+                className="inline-flex items-center gap-1 rounded border border-[#e2e8f0] px-2 py-1 text-[11px] font-medium text-[#475569] hover:bg-[#f8fafc] disabled:opacity-50"
+              >
+                <Download className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>{docDownloading ? 'Saving...' : 'Download'}</span>
+              </button>
+            ) : null}
             <div className="flex items-center gap-1.5 font-mono text-[11px] text-[#64748b]">
               <button
                 type="button"

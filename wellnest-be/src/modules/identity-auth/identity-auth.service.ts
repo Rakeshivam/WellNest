@@ -29,6 +29,7 @@ import {
 } from '../../database/schema';
 import { RedisService } from '../../redis/redis.service';
 import { AuditLedgerService } from '../audit-ledger/audit-ledger.service';
+import { MailTransportService } from '../notifications/mail-transport.service';
 import type { OtpRequestDto, OtpVerifyDto, RefreshTokenDto, StaffLoginDto } from './identity-auth.dto';
 
 const ACCESS_TOKEN_TTL_SECONDS = 15 * 60;
@@ -41,6 +42,7 @@ export class IdentityAuthService {
     private readonly database: DatabaseService,
     private readonly redis: RedisService,
     private readonly audit: AuditLedgerService,
+    private readonly mailTransport: MailTransportService,
   ) {}
 
   async requestOtp(dto: OtpRequestDto) {
@@ -67,6 +69,14 @@ export class IdentityAuthService {
       codeHash: sha256Hex(otp),
       expiresAt,
     });
+
+    if (dto.channel === 'EMAIL' && normalized.includes('@')) {
+      await this.mailTransport.sendOtpEmail({
+        toEmail: normalized,
+        code: otp,
+        expiresMinutes: 10,
+      });
+    }
 
     const env = loadEnv();
     return {

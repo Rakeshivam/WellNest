@@ -20,6 +20,7 @@ import {
   followUps,
   instructions,
   medicationDiscrepancies,
+  medicationStatements,
   patientAcknowledgements,
   staffUsers,
   warningSigns,
@@ -27,6 +28,7 @@ import {
 import { AuditLedgerService } from '../audit-ledger/audit-ledger.service';
 import { CareEpisodesService } from '../care-episodes/care-episodes.service';
 import { NotificationsService } from '../notifications/notifications.service';
+import { CarePlanPdfService, type CarePlanPdfMedicationItem } from './care-plan-pdf.service';
 import { computeDetailedPlanDiff } from './care-plans.domain';
 import type { CarePlanDraftCreateDto, PatientAcknowledgementDto } from './care-plans.dto';
 
@@ -37,6 +39,7 @@ export class CarePlansService {
     private readonly careEpisodes: CareEpisodesService,
     private readonly audit: AuditLedgerService,
     private readonly notifications: NotificationsService,
+    private readonly carePlanPdf: CarePlanPdfService,
   ) {}
 
   private async loadVersionPayload(tx: WellnestDb, versionId: string) {
@@ -253,6 +256,103 @@ export class CarePlansService {
     }
 
     return payload;
+  }
+
+  async exportCarePlanPdf(
+    actor: AuthenticatedActor,
+    episodeId: string,
+    requestId: string,
+  ): Promise<{ buffer: Buffer; versionNumber: number; fileName: string }> {
+    const resolved = await this.careEpisodes.resolveEpisodeAccess(actor, episodeId, 'VIEW_PLAN');
+    const planPayload = await this.getEpisodeCarePlan(actor, episodeId, requestId);
+
+    if (!planPayload.hasPublishedPlan || !planPayload.currentVersion) {
+      throw new NotFoundException('No confirmed care plan version available to export as PDF.');
+    }
+
+    const version = planPayload.currentVersion;
+    let includeMedications = true;
+    let pdfMeds: CarePlanPdfMedicationItem[] = [];
+
+    try {
+      await this.careEpisodes.resolveEpisodeAccess(actor, episodeId, 'VIEW_MEDICATIONS');
+      const rows = await this.database.runInTenantTransaction(
+        { facilityId: resolved.facility.id, actorId: actor.id },
+        async (tx) =>
+          tx
+            .select()
+            .from(medicationStatements)
+            .where(eq(medicationStatements.planVersionId, version.id)),
+      );
+      pdfMeds = rows.map((row) => ({
+        name: row.structuredFields.name,
+        strength: row.structuredFields.strength,
+        dose: row.structuredFields.dose,
+        frequency: row.structuredFields.frequency,
+        duration: row.structuredFields.duration,
+        reconciliationAction: row.reconciliationAction,
+        verificationState: row.verificationState,
+      }));
+    } catch (err) {
+      if (err instanceof ForbiddenException) {
+        includeMedications = false;
+        pdfMeds = [];
+      } else {
+        throw err;
+      }
+    }
+
+    const buffer = await this.carePlanPdf.generateCarePlanSummaryPdf({
+      facilityName: planPayload.episode.facilityName,
+      emergencyPhone: planPayload.episode.emergencyPhone,
+      afterHoursRoute: planPayload.episode.afterHoursRoute,
+      pathway: planPayload.episode.pathway,
+      versionNumber: version.versionNumber,
+      verificationState: version.verificationState,
+      authorName: version.authorName,
+      authorRole: version.authorRole,
+      publishedAtIso: version.publishedAt,
+      reasonForVisitApproved: version.reasonForVisitApproved,
+      instructions: planPayload.instructions.map((item) => ({
+        category: item.category,
+        approvedText: item.approvedText,
+        sourceRef: item.sourceRef,
+      })),
+      warningSigns: planPayload.warningSigns.map((sign) => ({
+        approvedText: sign.approvedText,
+        actionText: sign.actionText,
+        contactRoute: sign.contactRoute,
+      })),
+      includeMedications,
+      medications: pdfMeds,
+      followUps: planPayload.followUps.map((visit) => ({
+        providerRef: visit.providerRef,
+        locationText: visit.locationText,
+        appointmentAt: visit.appointmentAt,
+        bookingStatus: visit.bookingStatus,
+        contactInstructions: visit.contactInstructions,
+      })),
+    });
+
+    await this.audit.record({
+      facilityId: resolved.facility.id,
+      actorId: actor.id,
+      actorRole: resolved.accessMode,
+      resourceType: 'CARE_PLAN_VERSION',
+      resourceId: version.id,
+      action: 'EXPORT_CARE_PLAN_PDF',
+      requestId,
+      metadata: {
+        versionNumber: version.versionNumber,
+        includeMedications,
+      },
+    });
+
+    return {
+      buffer,
+      versionNumber: version.versionNumber,
+      fileName: `wellnest-care-plan-v${version.versionNumber}.pdf`,
+    };
   }
 
   async getPlanVersionDiff(actor: AuthenticatedActor, episodeId: string) {
@@ -824,6 +924,7 @@ export class CarePlansService {
       templateKey:
         published.version.versionNumber > 1 ? 'CARE_PLAN_UPDATED' : 'CARE_PLAN_PUBLISHED',
       referenceId: published.episodeId,
+      facilityId,
     });
 
     return {

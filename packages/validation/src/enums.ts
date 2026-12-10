@@ -141,3 +141,19 @@ export type PilotRequestStatus = (typeof PILOT_REQUEST_STATUSES)[number];
 export const STAFF_STATUSES = ['ACTIVE', 'SUSPENDED'] as const;
 export type StaffStatus = (typeof STAFF_STATUSES)[number];
 
+export const PUSH_PLATFORMS = ['ANDROID', 'IOS', 'WEB'] as const;
+export type PushPlatform = (typeof PUSH_PLATFORMS)[number];
+
+export const NOTIFICATION_CHANNELS = ['PUSH', 'EMAIL', 'SMS'] as const;
+export type NotificationChannel = (typeof NOTIFICATION_CHANNELS)[number];
+
+export const INTEGRATION_SOURCE_SYSTEMS = ['FHIR_R4', 'ABDM_HIP', 'EHR_WEBHOOK'] as const;
+export type IntegrationSourceSystem = (typeof INTEGRATION_SOURCE_SYSTEMS)[number];
+
+export const INTEGRATION_EVENT_STATUSES = [
+  'PROCESSED',
+  'DUPLICATE_IGNORED',
+  'REJECTED',
+] as const;
+export type IntegrationEventStatus = (typeof INTEGRATION_EVENT_STATUSES)[number];
+

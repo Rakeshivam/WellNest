@@ -5,12 +5,14 @@ import {
   CONSENT_PURPOSES,
   FOLLOW_UP_BOOKING_STATUSES,
   INSTRUCTION_CATEGORIES,
+  INTEGRATION_SOURCE_SYSTEMS,
   INVITE_VERIFICATION_METHODS,
   MEAL_TIMINGS,
   MEDICATION_BUCKETS,
   MEDICATION_RECON_ACTIONS,
   OTP_CHANNELS,
   PATIENT_ACK_STATUSES,
+  PUSH_PLATFORMS,
   QUESTION_CATEGORIES,
   QUESTION_PRIORITIES,
   ROUTINE_KINDS,
@@ -211,7 +213,8 @@ export const questionRespondSchema = z.object({
 export const documentRegisterSchema = z.object({
   title: z.string().trim().min(2).max(160),
   mimeType: z.enum(['application/pdf', 'text/plain']).default('application/pdf'),
-  contentText: z.string().trim().min(5).max(50000),
+  contentText: z.string().trim().min(1).max(100000).optional(),
+  contentBase64: z.string().trim().min(4).max(14_000_000).optional(),
 });
 
 export const hospitalPilotRequestSchema = z.object({
@@ -303,5 +306,47 @@ export const provisionPilotTenantSchema = z.object({
   emergencyPhone: z.string().trim().min(2).max(40).default('108'),
   afterHoursRoute: z.string().trim().min(3).max(200).default('24/7 Duty Clinical Desk'),
   initialAdminPassword: z.string().min(10).max(120),
+});
+
+export const pushTokenRegisterSchema = z.object({
+  expoPushToken: z.string().trim().min(10).max(255),
+  platform: z.enum(PUSH_PLATFORMS).default('ANDROID'),
+  deviceLabel: z.string().trim().min(2).max(120).default('Wellnest Mobile'),
+});
+
+export const pushTokenDeactivateSchema = z.object({
+  expoPushToken: z.string().trim().min(10).max(255),
+});
+
+export const fhirR4BundleIngestSchema = z.object({
+  sourceSystem: z.enum(INTEGRATION_SOURCE_SYSTEMS).default('FHIR_R4'),
+  deliveryId: z.string().trim().min(4).max(160).optional(),
+  pathway: z.string().trim().min(2).max(120).optional(),
+  issueInvite: z.boolean().default(false),
+  verificationDob: z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/, 'Must be YYYY-MM-DD')
+    .optional(),
+  bundle: z.object({
+    resourceType: z.literal('Bundle'),
+    id: z.string().trim().min(1).max(200).optional(),
+    type: z.string().trim().min(1).max(80).default('collection'),
+    timestamp: z.string().optional(),
+    entry: z
+      .array(
+        z.object({
+          fullUrl: z.string().optional(),
+          resource: z.record(z.unknown()),
+        }),
+      )
+      .min(1)
+      .max(200),
+  }),
+});
+
+export const integrationConfigUpdateSchema = z.object({
+  fhirEndpointUrl: z.string().url().optional(),
+  abdmHipId: z.string().trim().min(2).max(120).optional(),
+  autoIssueInvite: z.boolean().optional(),
 });
 

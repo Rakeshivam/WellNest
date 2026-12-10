@@ -1,0 +1,5 @@
+documents_bucket_name = "wellnest-dev-clinical-docs-ap-south-1"
+api_image             = "123456789012.dkr.ecr.ap-south-1.amazonaws.com/wellnest-be:dev-latest"
+web_image             = "123456789012.dkr.ecr.ap-south-1.amazonaws.com/wellnest-fe:dev-latest"
+public_api_url        = "https://dev.wellnest.example.in"
+cors_origins          = "https://dev.wellnest.example.in"

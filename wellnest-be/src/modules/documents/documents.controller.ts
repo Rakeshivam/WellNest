@@ -1,5 +1,19 @@
-import { Body, Controller, Get, Param, Post } from '@nestjs/common';
-import { ApiBearerAuth, ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
+import {
+  Body,
+  Controller,
+  Get,
+  Header,
+  Param,
+  Post,
+  StreamableFile,
+} from '@nestjs/common';
+import {
+  ApiBearerAuth,
+  ApiOkResponse,
+  ApiOperation,
+  ApiProduces,
+  ApiTags,
+} from '@nestjs/swagger';
 import { CurrentActor } from '../../common/decorators/current-actor.decorator';
 import { RequirePolicy } from '../../common/decorators/policy.decorator';
 import { RequestId } from '../../common/decorators/request-id.decorator';
@@ -76,6 +90,30 @@ export class DocumentsController {
     @RequestId() requestId: string,
   ) {
     return this.docsService.getDocumentContent(actor, id, docId, requestId);
+  }
+
+  @RequirePolicy({ allowedActorKinds: ['PERSONAL_USER', 'PATIENT', 'CAREGIVER', 'STAFF'] })
+  @Get('episodes/:id/documents/:docId/download')
+  @ApiOperation({ summary: 'Download scanned discharge document bytes from object storage' })
+  @ApiProduces('application/pdf', 'text/plain')
+  @ApiOkResponse({
+    schema: {
+      type: 'string',
+      format: 'binary',
+    },
+  })
+  @Header('Cache-Control', 'no-store')
+  async downloadDocument(
+    @CurrentActor() actor: AuthenticatedActor,
+    @Param('id') id: string,
+    @Param('docId') docId: string,
+    @RequestId() requestId: string,
+  ): Promise<StreamableFile> {
+    const file = await this.docsService.downloadEpisodeDocument(actor, id, docId, requestId);
+    return new StreamableFile(file.buffer, {
+      type: file.mimeType,
+      disposition: `attachment; filename="${file.fileName}"`,
+    });
   }
 
   @RequirePolicy({

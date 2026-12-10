@@ -29,6 +29,20 @@
       "when": 1796737194908,
       "tag": "0003_boring_saracen",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796874373117,
+      "tag": "0004_flimsy_blink",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1796878774294,
+      "tag": "0005_light_boomerang",
+      "breakpoints": true
     }
   ]
 }

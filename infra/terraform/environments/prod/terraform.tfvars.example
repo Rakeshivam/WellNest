@@ -1,0 +1,6 @@
+documents_bucket_name = "wellnest-prod-clinical-docs-ap-south-1"
+api_image             = "123456789012.dkr.ecr.ap-south-1.amazonaws.com/wellnest-be:v1.0.0"
+web_image             = "123456789012.dkr.ecr.ap-south-1.amazonaws.com/wellnest-fe:v1.0.0"
+public_api_url        = "https://care.wellnest.in"
+cors_origins          = "https://care.wellnest.in"
+acm_certificate_arn   = "arn:aws:acm:ap-south-1:123456789012:certificate/replace-me"

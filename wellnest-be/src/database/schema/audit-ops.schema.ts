@@ -1,4 +1,4 @@
-import { pgTable, uuid, text, timestamp, integer, jsonb } from 'drizzle-orm/pg-core';
+import { pgTable, uuid, text, timestamp, integer, jsonb, uniqueIndex } from 'drizzle-orm/pg-core';
 import { facilities, staffUsers } from './facilities.schema';
 
 export const auditEvents = pgTable('audit_events', {
@@ -37,15 +37,16 @@ export const documentAssets = pgTable('document_assets', {
 
 export const notificationDeliveries = pgTable('notification_deliveries', {
   id: uuid('id').defaultRandom().primaryKey(),
-  facilityId: uuid('facility_id')
-    .notNull()
-    .references(() => facilities.id, { onDelete: 'restrict' }),
-  episodeId: uuid('episode_id').notNull(),
+  facilityId: uuid('facility_id').references(() => facilities.id, { onDelete: 'restrict' }),
+  episodeId: uuid('episode_id'),
+  recipientUserId: uuid('recipient_user_id'),
   channel: text('channel').notNull(), // PUSH | SMS | EMAIL
   templateKey: text('template_key').notNull(),
   status: text('status').default('QUEUED').notNull(),
   providerMessageId: text('provider_message_id'),
+  errorMessage: text('error_message'),
   retryCount: integer('retry_count').default(0).notNull(),
+  deliveredAt: timestamp('delivered_at', { withTimezone: true }),
   createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
 });
 
@@ -85,3 +86,31 @@ export const hospitalPilotRequests = pgTable('hospital_pilot_requests', {
   status: text('status').default('NEW').notNull(),
   createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
 });
+
+export const integrationEvents = pgTable(
+  'integration_events',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    facilityId: uuid('facility_id')
+      .notNull()
+      .references(() => facilities.id, { onDelete: 'restrict' }),
+    sourceSystem: text('source_system').notNull(), // FHIR_R4 | ABDM_HIP | EHR_WEBHOOK
+    deliveryId: text('delivery_id').notNull(),
+    eventType: text('event_type').notNull(),
+    externalPatientRef: text('external_patient_ref'),
+    encounterRef: text('encounter_ref'),
+    episodeId: uuid('episode_id'),
+    planVersionId: uuid('plan_version_id'),
+    status: text('status').default('PROCESSED').notNull(),
+    payloadDigest: text('payload_digest').notNull(),
+    summary: jsonb('summary').$type<Record<string, unknown>>().default({}).notNull(),
+    receivedAt: timestamp('received_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    uniqueIndex('integration_events_facility_delivery_uq').on(
+      table.facilityId,
+      table.sourceSystem,
+      table.deliveryId,
+    ),
+  ],
+);

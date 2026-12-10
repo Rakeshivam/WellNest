@@ -20,6 +20,7 @@ async function bootstrap() {
       trustProxy: true,
       requestIdHeader: 'x-request-id',
     }),
+    { rawBody: true },
   );
 
   await app.register(helmet, {

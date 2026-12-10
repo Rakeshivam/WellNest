@@ -27,6 +27,7 @@ import {
   useSharedEpisodesQuery,
 } from '@/lib/queries';
 import { syncLocalMedicineReminders } from '@/services/notifications/localReminderScheduler';
+import { exportCarePlanPdfSummary } from '@/services/pdf/carePlanPdfExport';
 import { careMedia, mobileTheme } from '@/theme/tokens';
 
 /**
@@ -46,6 +47,7 @@ export default function HomeDashboardScreen() {
 
   const [diffModalOpen, setDiffModalOpen] = useState(false);
   const [ackFeedback, setAckFeedback] = useState<string | null>(null);
+  const [pdfFeedback, setPdfFeedback] = useState<string | null>(null);
 
   const myEpisodesQuery = useMyEpisodesQuery(Boolean(actor));
   const sharedEpisodesQuery = useSharedEpisodesQuery(Boolean(actor));
@@ -122,6 +124,21 @@ export default function HomeDashboardScreen() {
       });
     },
     onError: (err: Error) => setAckFeedback(err.message),
+  });
+
+  const pdfMutation = useMutation({
+    mutationFn: async () => {
+      if (!activeEpisode) {
+        throw new Error('Select a linked care plan first.');
+      }
+      return exportCarePlanPdfSummary({
+        episodeId: activeEpisode.episodeId,
+        versionNumber: currentVersion?.versionNumber ?? cachedPlan?.versionNumber ?? 1,
+        facilityLabel,
+      });
+    },
+    onSuccess: (result) => setPdfFeedback(result.statusMessage),
+    onError: (err: Error) => setPdfFeedback(err.message),
   });
 
   if (isReady && !actor) {
@@ -400,15 +417,37 @@ export default function HomeDashboardScreen() {
                   variant="outlined"
                   onPress={() => router.push('/(patient)/tasks')}
                 />
+                <WellnestButton
+                  label={pdfMutation.isPending ? 'Preparing PDF...' : 'Download PDF Summary'}
+                  variant="outlined"
+                  disabled={pdfMutation.isPending || isOfflineCached}
+                  onPress={() => {
+                    setPdfFeedback(null);
+                    pdfMutation.mutate();
+                  }}
+                />
                 {ackFeedback ? <Text style={styles.feedbackText}>{ackFeedback}</Text> : null}
+                {pdfFeedback ? <Text style={styles.feedbackText}>{pdfFeedback}</Text> : null}
               </View>
             ) : (
-              <WellnestCard tone="mint">
-                <Text style={styles.caregiverNoteTitle}>Viewing as Named Caregiver</Text>
-                <Text style={styles.caregiverNoteBody}>
-                  {`Scoped permissions enforced for ${facilityLabel}. Use Tasks or Meds tabs to support your family member.`}
-                </Text>
-              </WellnestCard>
+              <View style={styles.actionStack}>
+                <WellnestCard tone="mint">
+                  <Text style={styles.caregiverNoteTitle}>Viewing as Named Caregiver</Text>
+                  <Text style={styles.caregiverNoteBody}>
+                    {`Scoped permissions enforced for ${facilityLabel}. Use Tasks or Meds tabs to support your family member.`}
+                  </Text>
+                </WellnestCard>
+                <WellnestButton
+                  label={pdfMutation.isPending ? 'Preparing PDF...' : 'Download PDF Summary'}
+                  variant="outlined"
+                  disabled={pdfMutation.isPending || isOfflineCached}
+                  onPress={() => {
+                    setPdfFeedback(null);
+                    pdfMutation.mutate();
+                  }}
+                />
+                {pdfFeedback ? <Text style={styles.feedbackText}>{pdfFeedback}</Text> : null}
+              </View>
             )}
           </>
         ) : (

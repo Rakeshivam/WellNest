@@ -16,6 +16,7 @@ import {
   patientLinks,
 } from '../../database/schema';
 import { AuditLedgerService } from '../audit-ledger/audit-ledger.service';
+import { NotificationsService } from '../notifications/notifications.service';
 import type {
   CaregiverGrantUpdateDto,
   CaregiverInviteDto,
@@ -28,6 +29,7 @@ export class PatientConsentService {
   constructor(
     private readonly database: DatabaseService,
     private readonly audit: AuditLedgerService,
+    private readonly notifications: NotificationsService,
   ) {}
 
   async previewClinicInvite(inviteCode: string) {
@@ -298,6 +300,13 @@ export class PatientConsentService {
         expiresAt,
       })
       .returning();
+
+    await this.notifications.scheduleSafeReminder({
+      templateKey: 'CAREGIVER_INVITE_RECEIVED',
+      referenceId: link?.id ?? created!.id,
+      facilityId: link?.facilityId ?? null,
+      channel: dto.caregiverPhoneOrEmail.includes('@') ? 'EMAIL' : 'PUSH',
+    });
 
     return {
       id: created!.id,

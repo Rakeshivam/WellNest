@@ -1,4 +1,7 @@
+import Constants from 'expo-constants';
 import * as Notifications from 'expo-notifications';
+import { Platform } from 'react-native';
+import { mobileApi } from '@/lib/api';
 
 export interface LockScreenNotificationPreview {
   readonly appTitle: string;
@@ -41,4 +44,65 @@ export function buildPrivateLockScreenNotificationPreview(
     body: 'Scheduled 2:00 PM dose / care checklist check-in',
     footerNote: 'Lock-screen details visible when device is locked.',
   };
+}
+
+/**
+ * Requests notification permission, obtains the device Expo push token when
+ * supported by the runtime, and registers it with the backend notification registry.
+ */
+export async function registerDevicePushToken(): Promise<string | null> {
+  try {
+    const currentPerm = await Notifications.getPermissionsAsync();
+    let status = currentPerm.status;
+    if (status !== 'granted') {
+      const requested = await Notifications.requestPermissionsAsync();
+      status = requested.status;
+    }
+    if (status !== 'granted') {
+      return null;
+    }
+
+    const projectId =
+      (Constants.expoConfig?.extra as { eas?: { projectId?: string } } | undefined)?.eas
+        ?.projectId ?? Constants.easConfig?.projectId;
+    const tokenResult = projectId
+      ? await Notifications.getExpoPushTokenAsync({ projectId })
+      : await Notifications.getExpoPushTokenAsync();
+
+    const expoPushToken = tokenResult.data;
+    if (!expoPushToken) {
+      return null;
+    }
+
+    const platform = Platform.OS === 'ios' ? 'IOS' : Platform.OS === 'web' ? 'WEB' : 'ANDROID';
+    const deviceLabel =
+      typeof Constants.deviceName === 'string' && Constants.deviceName.trim().length >= 2
+        ? Constants.deviceName.trim().slice(0, 120)
+        : `Wellnest Mobile (${Platform.OS})`;
+
+    const { error } = await mobileApi.POST('/v1/notifications/push-tokens', {
+      body: {
+        expoPushToken,
+        platform,
+        deviceLabel,
+      },
+    });
+    return error ? null : expoPushToken;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Deactivates the registered device push token before local session teardown.
+ */
+export async function deactivateDevicePushToken(expoPushToken: string | null): Promise<void> {
+  if (!expoPushToken) {
+    return;
+  }
+  await mobileApi
+    .POST('/v1/notifications/push-tokens/deactivate', {
+      body: { expoPushToken },
+    })
+    .catch(() => undefined);
 }

@@ -15,6 +15,25 @@ const envSchema = z.object({
   JWT_REFRESH_SECRET: z.string().min(32).default('dev-only-replace-with-32-char-min-refresh-secret-key'),
   AUDIT_HMAC_SECRET: z.string().min(32).default('dev-only-replace-with-32-char-min-audit-hmac-secret'),
   LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
+  SMTP_HOST: z.string().default('127.0.0.1'),
+  SMTP_PORT: z.coerce.number().int().min(1).max(65535).default(1025),
+  SMTP_SECURE: z.coerce.boolean().default(false),
+  SMTP_USER: z.string().optional(),
+  SMTP_PASS: z.string().optional(),
+  SMTP_FROM: z.string().default('Wellnest Care <no-reply@wellnest.local>'),
+  S3_BUCKET: z.string().optional(),
+  S3_REGION: z.string().default('ap-south-1'),
+  S3_ENDPOINT: z.string().optional(),
+  S3_ACCESS_KEY_ID: z.string().optional(),
+  S3_SECRET_ACCESS_KEY: z.string().optional(),
+  LOCAL_STORAGE_DIR: z.string().default('.wellnest-storage'),
+  EXPO_PUSH_URL: z.string().default('https://exp.host/--/api/v2/push/send'),
+  CLAMAV_HOST: z.string().optional(),
+  CLAMAV_PORT: z.coerce.number().int().min(1).max(65535).default(3310),
+  INTEGRATION_WEBHOOK_SECRET: z
+    .string()
+    .min(16)
+    .default('dev-only-wellnest-webhook-secret-2026'),
 });
 
 export type AppEnv = z.infer<typeof envSchema>;
@@ -35,7 +54,8 @@ export function loadEnv(): AppEnv {
   if (
     parsed.data.NODE_ENV === 'production' &&
     (parsed.data.JWT_ACCESS_SECRET.startsWith('dev-only-') ||
-      parsed.data.AUDIT_HMAC_SECRET.startsWith('dev-only-'))
+      parsed.data.AUDIT_HMAC_SECRET.startsWith('dev-only-') ||
+      parsed.data.INTEGRATION_WEBHOOK_SECRET.startsWith('dev-only-'))
   ) {
     throw new Error('Development default secrets cannot be used in production.');
   }

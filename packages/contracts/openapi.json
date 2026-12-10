@@ -2979,6 +2979,43 @@
         ]
       }
     },
+    "/v1/episodes/{id}/care-plan/pdf": {
+      "get": {
+        "operationId": "CarePlansController_exportEpisodeCarePlanPdf_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/pdf": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Download printable clinician-confirmed discharge summary PDF",
+        "tags": [
+          "Care Plans"
+        ]
+      }
+    },
     "/v1/episodes/{id}/care-plan/versions/diff": {
       "get": {
         "operationId": "CarePlansController_getVersionDiff_v1",
@@ -4701,6 +4738,100 @@
         ]
       }
     },
+    "/v1/notifications/push-tokens": {
+      "post": {
+        "operationId": "NotificationsController_registerPushToken_v1",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PushTokenRegisterDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "registered",
+                    "platform"
+                  ],
+                  "properties": {
+                    "registered": {
+                      "type": "boolean"
+                    },
+                    "platform": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Register or refresh a device push token for privacy-safe reminders",
+        "tags": [
+          "Notifications"
+        ]
+      }
+    },
+    "/v1/notifications/push-tokens/deactivate": {
+      "post": {
+        "operationId": "NotificationsController_deactivatePushToken_v1",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PushTokenDeactivateDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "deactivated"
+                  ],
+                  "properties": {
+                    "deactivated": {
+                      "type": "boolean"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Deactivate a push token immediately on user sign-out or wipe",
+        "tags": [
+          "Notifications"
+        ]
+      }
+    },
     "/v1/episodes/{id}/documents": {
       "get": {
         "operationId": "DocumentsController_listDocuments_v1",
@@ -4852,6 +4983,57 @@
         ]
       }
     },
+    "/v1/episodes/{id}/documents/{docId}/download": {
+      "get": {
+        "operationId": "DocumentsController_downloadDocument_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "docId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/pdf": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "text/plain": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Download scanned discharge document bytes from object storage",
+        "tags": [
+          "Documents"
+        ]
+      }
+    },
     "/v1/clinician/episodes/{id}/documents": {
       "post": {
         "operationId": "DocumentsController_registerDocument_v1",
@@ -4919,6 +5101,409 @@
         "summary": "Attach a verified discharge summary document for split-screen plan authoring",
         "tags": [
           "Documents"
+        ]
+      }
+    },
+    "/v1/integrations/webhooks/{facilitySlug}/{sourceSystem}": {
+      "post": {
+        "operationId": "IntegrationsController_receiveSignedWebhook_v1",
+        "parameters": [
+          {
+            "name": "facilitySlug",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "sourceSystem",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "status",
+                    "eventId",
+                    "episodeId",
+                    "planVersionId",
+                    "verificationState",
+                    "externalPatientRef",
+                    "encounterRef"
+                  ],
+                  "properties": {
+                    "status": {
+                      "type": "string"
+                    },
+                    "eventId": {
+                      "type": "string"
+                    },
+                    "episodeId": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "planVersionId": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "verificationState": {
+                      "type": "string"
+                    },
+                    "externalPatientRef": {
+                      "type": "string"
+                    },
+                    "encounterRef": {
+                      "type": "string"
+                    },
+                    "inviteCode": {
+                      "type": "string",
+                      "nullable": true
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "summary": "Receive signed HL7 FHIR R4, ABDM HIP, or EHR discharge webhooks as IMPORTED_UNVERIFIED drafts",
+        "tags": [
+          "EHR / FHIR R4 / ABDM Integrations"
+        ]
+      }
+    },
+    "/v1/clinician/integrations/fhir/import": {
+      "post": {
+        "operationId": "IntegrationsController_importFhirBundle_v1",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FhirR4BundleIngestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "status",
+                    "eventId",
+                    "episodeId",
+                    "planVersionId",
+                    "verificationState",
+                    "externalPatientRef",
+                    "encounterRef"
+                  ],
+                  "properties": {
+                    "status": {
+                      "type": "string"
+                    },
+                    "eventId": {
+                      "type": "string"
+                    },
+                    "episodeId": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "planVersionId": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "verificationState": {
+                      "type": "string"
+                    },
+                    "externalPatientRef": {
+                      "type": "string"
+                    },
+                    "encounterRef": {
+                      "type": "string"
+                    },
+                    "inviteCode": {
+                      "type": "string",
+                      "nullable": true
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Import a FHIR R4 or ABDM Bundle from clinician workspace into IMPORTED_UNVERIFIED queue",
+        "tags": [
+          "EHR / FHIR R4 / ABDM Integrations"
+        ]
+      }
+    },
+    "/v1/clinician/integrations/events": {
+      "get": {
+        "operationId": "IntegrationsController_listEvents_v1",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "events"
+                  ],
+                  "properties": {
+                    "events": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "id",
+                          "sourceSystem",
+                          "deliveryId",
+                          "eventType",
+                          "status",
+                          "receivedAt"
+                        ],
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "sourceSystem": {
+                            "type": "string"
+                          },
+                          "deliveryId": {
+                            "type": "string"
+                          },
+                          "eventType": {
+                            "type": "string"
+                          },
+                          "externalPatientRef": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "encounterRef": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "episodeId": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "planVersionId": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "status": {
+                            "type": "string"
+                          },
+                          "receivedAt": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "List recent external EHR/FHIR R4/ABDM integration deliveries",
+        "tags": [
+          "EHR / FHIR R4 / ABDM Integrations"
+        ]
+      }
+    },
+    "/v1/clinician/integrations/config": {
+      "get": {
+        "operationId": "IntegrationsController_getConfig_v1",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "facilitySlug",
+                    "webhookPath",
+                    "abdmWebhookPath",
+                    "webhookSecretPreview",
+                    "autoIssueInvite"
+                  ],
+                  "properties": {
+                    "facilitySlug": {
+                      "type": "string"
+                    },
+                    "webhookPath": {
+                      "type": "string"
+                    },
+                    "abdmWebhookPath": {
+                      "type": "string"
+                    },
+                    "webhookSecretPreview": {
+                      "type": "string"
+                    },
+                    "fhirEndpointUrl": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "abdmHipId": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "autoIssueInvite": {
+                      "type": "boolean"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Inspect facility EHR/FHIR R4/ABDM endpoint configuration",
+        "tags": [
+          "EHR / FHIR R4 / ABDM Integrations"
+        ]
+      },
+      "patch": {
+        "operationId": "IntegrationsController_updateConfig_v1",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IntegrationConfigUpdateDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "facilitySlug",
+                    "webhookPath",
+                    "abdmWebhookPath",
+                    "webhookSecretPreview",
+                    "autoIssueInvite"
+                  ],
+                  "properties": {
+                    "facilitySlug": {
+                      "type": "string"
+                    },
+                    "webhookPath": {
+                      "type": "string"
+                    },
+                    "abdmWebhookPath": {
+                      "type": "string"
+                    },
+                    "webhookSecretPreview": {
+                      "type": "string"
+                    },
+                    "fhirEndpointUrl": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "abdmHipId": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "autoIssueInvite": {
+                      "type": "boolean"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Update facility FHIR endpoint URL, ABDM HIP ID, or auto-invite mode",
+        "tags": [
+          "EHR / FHIR R4 / ABDM Integrations"
+        ]
+      }
+    },
+    "/v1/clinician/integrations/webhook-secret/rotate": {
+      "post": {
+        "operationId": "IntegrationsController_rotateSecret_v1",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "facilitySlug",
+                    "webhookSecret",
+                    "webhookSecretPreview"
+                  ],
+                  "properties": {
+                    "facilitySlug": {
+                      "type": "string"
+                    },
+                    "webhookSecret": {
+                      "type": "string"
+                    },
+                    "webhookSecretPreview": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Rotate facility-scoped HMAC webhook secret",
+        "tags": [
+          "EHR / FHIR R4 / ABDM Integrations"
         ]
       }
     },
@@ -6895,6 +7480,47 @@
           "responseText"
         ]
       },
+      "PushTokenRegisterDto": {
+        "type": "object",
+        "properties": {
+          "expoPushToken": {
+            "type": "string",
+            "minLength": 10,
+            "maxLength": 255
+          },
+          "platform": {
+            "type": "string",
+            "enum": [
+              "ANDROID",
+              "IOS",
+              "WEB"
+            ],
+            "default": "ANDROID"
+          },
+          "deviceLabel": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 120,
+            "default": "Wellnest Mobile"
+          }
+        },
+        "required": [
+          "expoPushToken"
+        ]
+      },
+      "PushTokenDeactivateDto": {
+        "type": "object",
+        "properties": {
+          "expoPushToken": {
+            "type": "string",
+            "minLength": 10,
+            "maxLength": 255
+          }
+        },
+        "required": [
+          "expoPushToken"
+        ]
+      },
       "DocumentRegisterDto": {
         "type": "object",
         "properties": {
@@ -6913,14 +7539,119 @@
           },
           "contentText": {
             "type": "string",
-            "minLength": 5,
-            "maxLength": 50000
+            "minLength": 1,
+            "maxLength": 100000
+          },
+          "contentBase64": {
+            "type": "string",
+            "minLength": 4,
+            "maxLength": 14000000
           }
         },
         "required": [
-          "title",
-          "contentText"
+          "title"
         ]
+      },
+      "FhirR4BundleIngestDto": {
+        "type": "object",
+        "properties": {
+          "sourceSystem": {
+            "type": "string",
+            "enum": [
+              "FHIR_R4",
+              "ABDM_HIP",
+              "EHR_WEBHOOK"
+            ],
+            "default": "FHIR_R4"
+          },
+          "deliveryId": {
+            "type": "string",
+            "minLength": 4,
+            "maxLength": 160
+          },
+          "pathway": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 120
+          },
+          "issueInvite": {
+            "type": "boolean",
+            "default": false
+          },
+          "verificationDob": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          },
+          "bundle": {
+            "type": "object",
+            "properties": {
+              "resourceType": {
+                "type": "string",
+                "enum": [
+                  "Bundle"
+                ]
+              },
+              "id": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200
+              },
+              "type": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 80,
+                "default": "collection"
+              },
+              "timestamp": {
+                "type": "string"
+              },
+              "entry": {
+                "type": "array",
+                "minItems": 1,
+                "maxItems": 200,
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "fullUrl": {
+                      "type": "string"
+                    },
+                    "resource": {
+                      "type": "object",
+                      "additionalProperties": {}
+                    }
+                  },
+                  "required": [
+                    "resource"
+                  ]
+                }
+              }
+            },
+            "required": [
+              "resourceType",
+              "entry"
+            ]
+          }
+        },
+        "required": [
+          "bundle"
+        ]
+      },
+      "IntegrationConfigUpdateDto": {
+        "type": "object",
+        "properties": {
+          "fhirEndpointUrl": {
+            "type": "string",
+            "format": "uri"
+          },
+          "abdmHipId": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 120
+          },
+          "autoIssueInvite": {
+            "type": "boolean"
+          }
+        }
       },
       "CreateTenantFacilityDto": {
         "type": "object",

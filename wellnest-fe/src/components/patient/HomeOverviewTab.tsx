@@ -9,6 +9,7 @@ import {
   Calendar,
   CheckCircle2,
   Circle,
+  Download,
   FileText,
   MessageSquare,
   Phone,
@@ -17,7 +18,7 @@ import {
 import { QUESTION_CATEGORIES, type QuestionCategory } from '@wellnest/validation';
 import type { PatientPortalTabId } from '@/components/patient/PatientPortalShell';
 import { ProvenanceBanner } from '@/components/patient/ProvenanceBanner';
-import { wellnestApi } from '@/lib/api-client';
+import { downloadAuthenticatedFile, wellnestApi } from '@/lib/api-client';
 import {
   makeIdempotencyKey,
   useEpisodeCarePlanQuery,
@@ -62,6 +63,8 @@ export function HomeOverviewTab({
   const [emergencyConfirmed, setEmergencyConfirmed] = useState(false);
   const [questionBanner, setQuestionBanner] = useState<string | null>(null);
   const [questionError, setQuestionError] = useState<string | null>(null);
+  const [pdfDownloading, setPdfDownloading] = useState(false);
+  const [pdfError, setPdfError] = useState<string | null>(null);
 
   const ackMutation = useMutation({
     mutationFn: async (planVersionId: string) => {
@@ -268,6 +271,12 @@ export function HomeOverviewTab({
                   </div>
                 )}
 
+                {pdfError && (
+                  <div className="rounded-[8px] border border-[#FECDD3] bg-[#FFF1F2] p-3 text-xs font-medium text-[#BE123C]">
+                    {pdfError}
+                  </div>
+                )}
+
                 {plan?.currentAcknowledgement ? (
                   <ProvenanceBanner
                     kind="RECEIPT"
@@ -298,6 +307,35 @@ export function HomeOverviewTab({
                     <MessageSquare className="h-5 w-5" aria-hidden="true" />
                     <span>I Have a Question</span>
                   </button>
+
+                  {selectedEpisodeId ? (
+                    <button
+                      type="button"
+                      disabled={pdfDownloading}
+                      onClick={() => {
+                        setPdfError(null);
+                        setPdfDownloading(true);
+                        void downloadAuthenticatedFile({
+                          path: `/v1/episodes/${selectedEpisodeId}/care-plan/pdf`,
+                          fallbackFileName: `wellnest-care-plan-v${current.versionNumber}.pdf`,
+                        })
+                          .catch((err: unknown) => {
+                            setPdfError(
+                              err instanceof Error
+                                ? err.message
+                                : 'Could not download care plan PDF.',
+                            );
+                          })
+                          .finally(() => {
+                            setPdfDownloading(false);
+                          });
+                      }}
+                      className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-[8px] border border-[#CBD5E1] bg-white px-4 py-3 text-[15px] font-semibold text-[#0F4C5C] transition-colors hover:bg-[#F8FAFC] disabled:opacity-60"
+                    >
+                      <Download className="h-4 w-4" aria-hidden="true" />
+                      <span>{pdfDownloading ? 'Preparing PDF...' : 'Download PDF'}</span>
+                    </button>
+                  ) : null}
                 </div>
 
                 {questionOpen && (

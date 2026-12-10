@@ -690,6 +690,8 @@ export class TasksQuestionsService {
     await this.notifications.scheduleSafeReminder({
       templateKey: 'QUESTION_ANSWERED',
       referenceId: updated.episodeId,
+      facilityId,
+      recipientUserId: updated.submittedBy,
     });
 
     return {

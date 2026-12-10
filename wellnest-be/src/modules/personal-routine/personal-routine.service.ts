@@ -80,6 +80,7 @@ export class PersonalRoutineService {
     await this.notifications.scheduleSafeReminder({
       templateKey: 'TASK_REMINDER',
       referenceId: created.id,
+      recipientUserId: userId,
     });
 
     return {

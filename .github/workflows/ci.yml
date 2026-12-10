@@ -10,7 +10,7 @@ permissions:
 
 jobs:
   verify:
-    name: Lint, Typecheck, Test & Contract Check
+    name: Lint, Typecheck, Unit Tests & Contract Check
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -44,3 +44,141 @@ jobs:
         run: |
           pnpm contracts:generate
           git diff --exit-code packages/contracts/openapi.json packages/contracts/src/schema.d.ts
+
+  integration-and-e2e:
+    name: PostgreSQL/Redis Integration & Playwright E2E
+    runs-on: ubuntu-latest
+    needs: verify
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: wellnest_dev
+          POSTGRES_USER: wellnest_owner
+          POSTGRES_PASSWORD: wellnest_dev_password
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U wellnest_owner -d wellnest_dev"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=10
+
+      redis:
+        image: redis:7-alpine
+        command: redis-server --requirepass wellnest_redis_dev
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd="redis-cli -a wellnest_redis_dev ping"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=10
+
+      mailpit:
+        image: axllent/mailpit:latest
+        ports:
+          - 1025:1025
+          - 8025:8025
+
+    env:
+      NODE_ENV: test
+      PORT: "4000"
+      CORS_ORIGINS: http://localhost:3000
+      DATABASE_URL: postgresql://wellnest_owner:wellnest_dev_password@127.0.0.1:5432/wellnest_dev
+      REDIS_URL: redis://:wellnest_redis_dev@127.0.0.1:6379
+      JWT_ACCESS_SECRET: ci-only-replace-access-secret-key-minimum-32-chars
+      JWT_REFRESH_SECRET: ci-only-replace-refresh-secret-key-minimum-32-chars
+      AUDIT_HMAC_SECRET: ci-only-replace-audit-hmac-secret-minimum-32-chars
+      INTEGRATION_WEBHOOK_SECRET: ci-only-wellnest-webhook-secret-2026
+      SMTP_HOST: 127.0.0.1
+      SMTP_PORT: "1025"
+      SMTP_SECURE: "false"
+      LOCAL_STORAGE_DIR: .wellnest-storage
+      NEXT_PUBLIC_API_BASE_URL: http://localhost:4000
+      E2E_BASE_URL: http://localhost:3000
+      E2E_API_URL: http://localhost:4000
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "pnpm"
+
+      - name: Install monorepo & Playwright E2E dependencies
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm --dir e2e install --frozen-lockfile --ignore-workspace
+
+      - name: Build packages & apps
+        run: pnpm build
+
+      - name: Initialize DB roles, apply Drizzle/RLS migrations, and seed fixtures
+        run: |
+          PGPASSWORD=wellnest_dev_password psql -h 127.0.0.1 -p 5432 -U wellnest_owner -d wellnest_dev -f wellnest-be/drizzle/sql/init-roles.sql
+          pnpm db:migrate
+          pnpm db:seed
+
+      - name: Run API integration suite (PostgreSQL RLS, Redis, FHIR R4, PDF, Audit)
+        run: pnpm test:integration
+
+      - name: Install Playwright Chromium
+        run: pnpm --dir e2e exec playwright install chromium --with-deps
+
+      - name: Start API, BullMQ worker, and Next.js web server
+        run: |
+          nohup node wellnest-be/dist/main.js > /tmp/wellnest-api.log 2>&1 &
+          nohup node wellnest-be/dist/worker.js > /tmp/wellnest-worker.log 2>&1 &
+          nohup pnpm --filter @wellnest/fe start > /tmp/wellnest-web.log 2>&1 &
+          for i in $(seq 1 30); do
+            if curl -sf http://127.0.0.1:4000/v1/health/ready > /dev/null && curl -sf http://127.0.0.1:3000 > /dev/null; then
+              echo "Services ready"
+              exit 0
+            fi
+            sleep 2
+          done
+          cat /tmp/wellnest-api.log || true
+          cat /tmp/wellnest-web.log || true
+          exit 1
+
+      - name: Run Playwright E2E suite
+        run: pnpm test:e2e
+
+      - name: Upload Playwright report on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-e2e-report
+          path: |
+            e2e/playwright-report
+            e2e/test-results
+          retention-days: 7
+
+  terraform-validate:
+    name: Terraform Validate (AWS ap-south-1)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Terraform
+        uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: "1.9.8"
+
+      - name: Check Terraform formatting
+        run: terraform fmt -check -recursive infra/terraform
+
+      - name: Validate dev, staging & prod environments
+        run: |
+          for env in dev staging prod; do
+            terraform -chdir="infra/terraform/environments/${env}" init -backend=false
+            terraform -chdir="infra/terraform/environments/${env}" validate
+          done

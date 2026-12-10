@@ -1,8 +1,9 @@
 'use client';
 
 import { useState } from 'react';
-import { AlertTriangle, ChevronDown, ChevronUp, FileText, Phone } from 'lucide-react';
+import { AlertTriangle, ChevronDown, ChevronUp, Download, FileText, Phone } from 'lucide-react';
 import { ProvenanceBanner } from '@/components/patient/ProvenanceBanner';
+import { downloadAuthenticatedFile } from '@/lib/api-client';
 import { useEpisodeCarePlanQuery } from '@/lib/patient-portal-queries';
 
 const CATEGORY_META: Record<string, { title: string; subtitle: string; summaryLine: string }> = {
@@ -47,6 +48,8 @@ export function CarePlanTab({ selectedEpisodeId }: { selectedEpisodeId: string |
   const [openCategories, setOpenCategories] = useState<Record<string, boolean>>({
     WOUND_CARE: true,
   });
+  const [pdfDownloading, setPdfDownloading] = useState(false);
+  const [pdfError, setPdfError] = useState<string | null>(null);
 
   if (!selectedEpisodeId) {
     return (
@@ -109,13 +112,43 @@ export function CarePlanTab({ selectedEpisodeId }: { selectedEpisodeId: string |
             <ProvenanceBanner kind="CONFIRMED" />
           </div>
         </div>
-        <div className="flex items-center gap-2 text-[14px] text-[#526570]">
-          <FileText className="h-[18px] w-[18px] shrink-0" aria-hidden="true" />
-          <span>
-            Released by {current.authorName} · {plan.episode.facilityName} ·{' '}
-            {formatDate(current.publishedAt)}
-          </span>
+        <div className="flex flex-wrap items-center justify-between gap-2 text-[14px] text-[#526570]">
+          <div className="flex items-center gap-2">
+            <FileText className="h-[18px] w-[18px] shrink-0" aria-hidden="true" />
+            <span>
+              Released by {current.authorName} · {plan.episode.facilityName} ·{' '}
+              {formatDate(current.publishedAt)}
+            </span>
+          </div>
+          <button
+            type="button"
+            disabled={pdfDownloading}
+            onClick={async () => {
+              if (!selectedEpisodeId) return;
+              setPdfDownloading(true);
+              setPdfError(null);
+              try {
+                await downloadAuthenticatedFile({
+                  path: `/v1/episodes/${selectedEpisodeId}/care-plan/pdf`,
+                  fallbackFileName: `wellnest-care-plan-v${current.versionNumber}.pdf`,
+                });
+              } catch (err) {
+                setPdfError(err instanceof Error ? err.message : 'PDF download failed.');
+              } finally {
+                setPdfDownloading(false);
+              }
+            }}
+            className="inline-flex min-h-[40px] items-center gap-2 rounded-[8px] border border-[#0F766E] bg-[#EDF7F5] px-3.5 py-2 text-[13px] font-semibold text-[#0F4C5C] hover:bg-[#D9F2E5] disabled:opacity-60"
+          >
+            <Download className="h-4 w-4" aria-hidden="true" />
+            <span>{pdfDownloading ? 'Preparing PDF...' : `Download PDF (v${current.versionNumber})`}</span>
+          </button>
         </div>
+        {pdfError && (
+          <p role="alert" className="text-xs font-medium text-[#9F2940]">
+            {pdfError}
+          </p>
+        )}
       </div>
 
       <div className="grid items-start gap-6 lg:grid-cols-12">

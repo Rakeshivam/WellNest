@@ -1,0 +1,6 @@
+documents_bucket_name = "wellnest-staging-clinical-docs-ap-south-1"
+api_image             = "123456789012.dkr.ecr.ap-south-1.amazonaws.com/wellnest-be:staging"
+web_image             = "123456789012.dkr.ecr.ap-south-1.amazonaws.com/wellnest-fe:staging"
+public_api_url        = "https://staging.wellnest.example.in"
+cors_origins          = "https://staging.wellnest.example.in"
+acm_certificate_arn   = null

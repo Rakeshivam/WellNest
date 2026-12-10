@@ -12,6 +12,10 @@ import { AppState } from 'react-native';
 import { mobileApi } from '@/lib/api';
 import { cancelAllWellnestReminders } from '@/services/notifications/localReminderScheduler';
 import {
+  deactivateDevicePushToken,
+  registerDevicePushToken,
+} from '@/services/notifications/privacyPushHandler';
+import {
   applyScreenCapturePrivacy,
   promptBiometricUnlock,
 } from '@/services/security/deviceSecurity';
@@ -95,6 +99,7 @@ export function MobileAuthProvider({ children }: { children: ReactNode }) {
     DEFAULT_PRIVACY_PREFERENCES,
   );
   const appStateRef = useRef<string>(AppState.currentState ?? 'active');
+  const pushTokenRef = useRef<string | null>(null);
 
   useEffect(() => {
     void (async () => {
@@ -105,8 +110,15 @@ export function MobileAuthProvider({ children }: { children: ReactNode }) {
         ]);
         setPrivacyPrefs(loadedPrefs);
         setActor(hydratedActor);
-        if (hydratedActor && loadedPrefs.biometricLockEnabled) {
-          setIsLocked(true);
+        if (hydratedActor) {
+          if (loadedPrefs.biometricLockEnabled) {
+            setIsLocked(true);
+          }
+          void registerDevicePushToken().then((token) => {
+            if (token) {
+              pushTokenRef.current = token;
+            }
+          });
         }
       } finally {
         setIsReady(true);
@@ -160,12 +172,22 @@ export function MobileAuthProvider({ children }: { children: ReactNode }) {
       });
       setActor(params.actor);
       setIsLocked(false);
+      void registerDevicePushToken().then((token) => {
+        if (token) {
+          pushTokenRef.current = token;
+        }
+      });
     },
     [],
   );
 
   const signOut = useCallback(async () => {
-    await mobileApi.POST('/v1/auth/logout').catch(() => undefined);
+    const activePushToken = pushTokenRef.current;
+    pushTokenRef.current = null;
+    await Promise.all([
+      deactivateDevicePushToken(activePushToken),
+      mobileApi.POST('/v1/auth/logout').catch(() => undefined),
+    ]);
     await Promise.all([
       secureTokenStore.clearTokens(),
       cancelAllWellnestReminders(),

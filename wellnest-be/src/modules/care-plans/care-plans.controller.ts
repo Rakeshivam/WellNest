@@ -1,5 +1,20 @@
-import { Body, Controller, Get, Param, Post, UseInterceptors } from '@nestjs/common';
-import { ApiBearerAuth, ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
+import {
+  Body,
+  Controller,
+  Get,
+  Header,
+  Param,
+  Post,
+  StreamableFile,
+  UseInterceptors,
+} from '@nestjs/common';
+import {
+  ApiBearerAuth,
+  ApiOkResponse,
+  ApiOperation,
+  ApiProduces,
+  ApiTags,
+} from '@nestjs/swagger';
 import { CurrentActor } from '../../common/decorators/current-actor.decorator';
 import { RequirePolicy } from '../../common/decorators/policy.decorator';
 import { RequestId } from '../../common/decorators/request-id.decorator';
@@ -180,6 +195,29 @@ export class CarePlansController {
     @RequestId() requestId: string,
   ) {
     return this.carePlansService.getEpisodeCarePlan(actor, id, requestId);
+  }
+
+  @RequirePolicy({ allowedActorKinds: ['PERSONAL_USER', 'PATIENT', 'CAREGIVER', 'STAFF'] })
+  @Get('episodes/:id/care-plan/pdf')
+  @ApiOperation({ summary: 'Download printable clinician-confirmed discharge summary PDF' })
+  @ApiProduces('application/pdf')
+  @ApiOkResponse({
+    schema: {
+      type: 'string',
+      format: 'binary',
+    },
+  })
+  @Header('Cache-Control', 'no-store')
+  async exportEpisodeCarePlanPdf(
+    @CurrentActor() actor: AuthenticatedActor,
+    @Param('id') id: string,
+    @RequestId() requestId: string,
+  ): Promise<StreamableFile> {
+    const exported = await this.carePlansService.exportCarePlanPdf(actor, id, requestId);
+    return new StreamableFile(exported.buffer, {
+      type: 'application/pdf',
+      disposition: `attachment; filename="${exported.fileName}"`,
+    });
   }
 
   @RequirePolicy({ allowedActorKinds: ['PERSONAL_USER', 'PATIENT', 'CAREGIVER'] })

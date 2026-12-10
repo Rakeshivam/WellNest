@@ -570,6 +570,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/episodes/{id}/care-plan/pdf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Download printable clinician-confirmed discharge summary PDF */
+        get: operations["CarePlansController_exportEpisodeCarePlanPdf_v1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/episodes/{id}/care-plan/versions/diff": {
         parameters: {
             query?: never;
@@ -910,6 +927,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/notifications/push-tokens": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Register or refresh a device push token for privacy-safe reminders */
+        post: operations["NotificationsController_registerPushToken_v1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/notifications/push-tokens/deactivate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Deactivate a push token immediately on user sign-out or wipe */
+        post: operations["NotificationsController_deactivatePushToken_v1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/episodes/{id}/documents": {
         parameters: {
             query?: never;
@@ -944,6 +995,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/episodes/{id}/documents/{docId}/download": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Download scanned discharge document bytes from object storage */
+        get: operations["DocumentsController_downloadDocument_v1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/clinician/episodes/{id}/documents": {
         parameters: {
             query?: never;
@@ -955,6 +1023,92 @@ export interface paths {
         put?: never;
         /** Attach a verified discharge summary document for split-screen plan authoring */
         post: operations["DocumentsController_registerDocument_v1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/integrations/webhooks/{facilitySlug}/{sourceSystem}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Receive signed HL7 FHIR R4, ABDM HIP, or EHR discharge webhooks as IMPORTED_UNVERIFIED drafts */
+        post: operations["IntegrationsController_receiveSignedWebhook_v1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/clinician/integrations/fhir/import": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Import a FHIR R4 or ABDM Bundle from clinician workspace into IMPORTED_UNVERIFIED queue */
+        post: operations["IntegrationsController_importFhirBundle_v1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/clinician/integrations/events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List recent external EHR/FHIR R4/ABDM integration deliveries */
+        get: operations["IntegrationsController_listEvents_v1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/clinician/integrations/config": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Inspect facility EHR/FHIR R4/ABDM endpoint configuration */
+        get: operations["IntegrationsController_getConfig_v1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Update facility FHIR endpoint URL, ABDM HIP ID, or auto-invite mode */
+        patch: operations["IntegrationsController_updateConfig_v1"];
+        trace?: never;
+    };
+    "/v1/clinician/integrations/webhook-secret/rotate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Rotate facility-scoped HMAC webhook secret */
+        post: operations["IntegrationsController_rotateSecret_v1"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1396,6 +1550,19 @@ export interface components {
             /** @default true */
             closeQuestion: boolean;
         };
+        PushTokenRegisterDto: {
+            expoPushToken: string;
+            /**
+             * @default ANDROID
+             * @enum {string}
+             */
+            platform: "ANDROID" | "IOS" | "WEB";
+            /** @default Wellnest Mobile */
+            deviceLabel: string;
+        };
+        PushTokenDeactivateDto: {
+            expoPushToken: string;
+        };
         DocumentRegisterDto: {
             title: string;
             /**
@@ -1403,7 +1570,40 @@ export interface components {
              * @enum {string}
              */
             mimeType: "application/pdf" | "text/plain";
-            contentText: string;
+            contentText?: string;
+            contentBase64?: string;
+        };
+        FhirR4BundleIngestDto: {
+            /**
+             * @default FHIR_R4
+             * @enum {string}
+             */
+            sourceSystem: "FHIR_R4" | "ABDM_HIP" | "EHR_WEBHOOK";
+            deliveryId?: string;
+            pathway?: string;
+            /** @default false */
+            issueInvite: boolean;
+            verificationDob?: string;
+            bundle: {
+                /** @enum {string} */
+                resourceType: "Bundle";
+                id?: string;
+                /** @default collection */
+                type: string;
+                timestamp?: string;
+                entry: {
+                    fullUrl?: string;
+                    resource: {
+                        [key: string]: unknown;
+                    };
+                }[];
+            };
+        };
+        IntegrationConfigUpdateDto: {
+            /** Format: uri */
+            fhirEndpointUrl?: string;
+            abdmHipId?: string;
+            autoIssueInvite?: boolean;
         };
         CreateTenantFacilityDto: {
             name: string;
@@ -2694,6 +2894,27 @@ export interface operations {
             };
         };
     };
+    CarePlansController_exportEpisodeCarePlanPdf_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": string;
+                };
+            };
+        };
+    };
     CarePlansController_getVersionDiff_v1: {
         parameters: {
             query?: never;
@@ -3372,6 +3593,57 @@ export interface operations {
             };
         };
     };
+    NotificationsController_registerPushToken_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PushTokenRegisterDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        registered: boolean;
+                        platform: string;
+                    };
+                };
+            };
+        };
+    };
+    NotificationsController_deactivatePushToken_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PushTokenDeactivateDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        deactivated: boolean;
+                    };
+                };
+            };
+        };
+    };
     DocumentsController_listDocuments_v1: {
         parameters: {
             query?: never;
@@ -3432,6 +3704,29 @@ export interface operations {
             };
         };
     };
+    DocumentsController_downloadDocument_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                docId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": string;
+                    "text/plain": string;
+                };
+            };
+        };
+    };
     DocumentsController_registerDocument_v1: {
         parameters: {
             query?: never;
@@ -3458,6 +3753,182 @@ export interface operations {
                         sha256Checksum: string;
                         clamavStatus: string;
                         createdAt: string;
+                    };
+                };
+            };
+        };
+    };
+    IntegrationsController_receiveSignedWebhook_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                facilitySlug: string;
+                sourceSystem: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        status: string;
+                        eventId: string;
+                        episodeId: string | null;
+                        planVersionId: string | null;
+                        verificationState: string;
+                        externalPatientRef: string;
+                        encounterRef: string;
+                        inviteCode?: string | null;
+                    };
+                };
+            };
+        };
+    };
+    IntegrationsController_importFhirBundle_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FhirR4BundleIngestDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        status: string;
+                        eventId: string;
+                        episodeId: string | null;
+                        planVersionId: string | null;
+                        verificationState: string;
+                        externalPatientRef: string;
+                        encounterRef: string;
+                        inviteCode?: string | null;
+                    };
+                };
+            };
+        };
+    };
+    IntegrationsController_listEvents_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        events: {
+                            id: string;
+                            sourceSystem: string;
+                            deliveryId: string;
+                            eventType: string;
+                            externalPatientRef?: string | null;
+                            encounterRef?: string | null;
+                            episodeId?: string | null;
+                            planVersionId?: string | null;
+                            status: string;
+                            receivedAt: string;
+                        }[];
+                    };
+                };
+            };
+        };
+    };
+    IntegrationsController_getConfig_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        facilitySlug: string;
+                        webhookPath: string;
+                        abdmWebhookPath: string;
+                        webhookSecretPreview: string;
+                        fhirEndpointUrl?: string | null;
+                        abdmHipId?: string | null;
+                        autoIssueInvite: boolean;
+                    };
+                };
+            };
+        };
+    };
+    IntegrationsController_updateConfig_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["IntegrationConfigUpdateDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        facilitySlug: string;
+                        webhookPath: string;
+                        abdmWebhookPath: string;
+                        webhookSecretPreview: string;
+                        fhirEndpointUrl?: string | null;
+                        abdmHipId?: string | null;
+                        autoIssueInvite: boolean;
+                    };
+                };
+            };
+        };
+    };
+    IntegrationsController_rotateSecret_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        facilitySlug: string;
+                        webhookSecret: string;
+                        webhookSecretPreview: string;
                     };
                 };
             };

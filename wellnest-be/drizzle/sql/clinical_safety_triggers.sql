@@ -113,3 +113,15 @@ CREATE POLICY owner_isolation_personal_items ON personal_routine_items
 DROP POLICY IF EXISTS owner_isolation_personal_logs ON personal_routine_logs;
 CREATE POLICY owner_isolation_personal_logs ON personal_routine_logs
   USING (owner_user_id = NULLIF(current_setting('app.current_actor_id', true), '')::uuid);
+
+ALTER TABLE device_push_tokens ENABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS owner_isolation_device_push_tokens ON device_push_tokens;
+CREATE POLICY owner_isolation_device_push_tokens ON device_push_tokens
+  USING (user_id = NULLIF(current_setting('app.current_actor_id', true), '')::uuid);
+
+ALTER TABLE integration_events ENABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS tenant_isolation_integration_events ON integration_events;
+CREATE POLICY tenant_isolation_integration_events ON integration_events
+  USING (facility_id = NULLIF(current_setting('app.current_facility_id', true), '')::uuid);
