@@ -168,8 +168,15 @@ export default function MedicationCenterScreen() {
   });
 
   const isExcludedForCaregiver = episodeMedsQuery.error instanceof ForbiddenScopeError;
-  const statements = episodeMedsQuery.data?.statements ?? [];
-  const discrepancies = episodeMedsQuery.data?.discrepancies ?? [];
+  const rawStatements = episodeMedsQuery.data?.statements ?? [];
+  const discrepancies = (episodeMedsQuery.data?.discrepancies ?? []).filter(
+    (d) => d.resolutionState === 'OPEN',
+  );
+  const reconciledStatements = rawStatements.filter((m) => m.listBucket === 'RECONCILED');
+  const statements =
+    reconciledStatements.length > 0 && discrepancies.length === 0
+      ? reconciledStatements
+      : rawStatements;
 
   return (
     <View style={styles.screen}>

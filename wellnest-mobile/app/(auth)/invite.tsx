@@ -688,10 +688,14 @@ const styles = StyleSheet.create({
   },
   dobBoxSmall: {
     flex: 1,
+    minWidth: 0,
+    paddingHorizontal: 6,
     textAlign: 'center',
   },
   dobBoxYear: {
     flex: 1.4,
+    minWidth: 0,
+    paddingHorizontal: 6,
     textAlign: 'center',
   },
   cardHeading: {

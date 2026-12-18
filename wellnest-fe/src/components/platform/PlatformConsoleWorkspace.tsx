@@ -497,7 +497,7 @@ export function PlatformConsoleWorkspace() {
               id: 'PILOTS',
               label: `Pilot Requests (${telemetry?.pendingPilotRequests ?? 0})`,
             },
-            { id: 'SYSOPS', label: 'Developer & System Ops' },
+            { id: 'SYSOPS', label: 'Platform & System Ops' },
           ] as const
         ).map((tab) => (
           <button
@@ -566,7 +566,7 @@ export function PlatformConsoleWorkspace() {
             <div className="flex flex-wrap items-center justify-between gap-4">
               <div>
                 <p className="text-[10px] font-semibold tracking-[0.06em] text-[#64748b]">
-                  MULTI-TENANT PLATFORM / DEVELOPER CONTROL PLANE
+                  MULTI-TENANT PLATFORM / SYSTEM CONTROL PLANE
                 </p>
                 <h1 className="font-heading text-[28px] font-semibold text-[#0f172a]">
                   Hospital tenants &amp; isolation registry
@@ -1028,7 +1028,7 @@ export function PlatformConsoleWorkspace() {
           </div>
         )}
 
-        {/* TAB 4: DEVELOPER & SYSTEM OPS */}
+        {/* TAB 4: PLATFORM & SYSTEM OPS */}
         {activeTab === 'SYSOPS' && (
           <div className="space-y-5">
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
@@ -1073,7 +1073,17 @@ export function PlatformConsoleWorkspace() {
                   </li>
                   <li>
                     • <strong>SMTP Delivery Relay:</strong>{' '}
-                    <code>{telemetry?.smtpEndpoint ?? '127.0.0.1:1025'}</code> (Mailpit in local dev)
+                    {process.env.NODE_ENV === 'production' &&
+                    (!telemetry?.smtpEndpoint || telemetry.smtpEndpoint.startsWith('127.0.0.1')) ? (
+                      <span>TLS Encrypted Outbound Relay</span>
+                    ) : (
+                      <>
+                        <code>{telemetry?.smtpEndpoint ?? '127.0.0.1:1025'}</code>{' '}
+                        {telemetry?.smtpEndpoint?.startsWith('127.0.0.1')
+                          ? '(Mailpit in local dev)'
+                          : '(SMTP TLS Relay)'}
+                      </>
+                    )}
                   </li>
                   <li>
                     • <strong>Object Storage Pipeline:</strong>{' '}
@@ -1100,7 +1110,7 @@ export function PlatformConsoleWorkspace() {
               <div className="flex items-center gap-2 text-[#0f766e]">
                 <Users className="h-5 w-5" aria-hidden="true" />
                 <h2 className="font-heading text-lg font-semibold text-[#0f172a]">
-                  Developer Quick Navigation
+                  Cross-Portal Quick Navigation
                 </h2>
               </div>
               <div className="flex flex-wrap gap-2.5 text-xs">

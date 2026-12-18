@@ -3,7 +3,7 @@
 import { useState, type FormEvent } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useMutation, useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ArrowLeft, ArrowRight, Building2, Calendar, Info, ShieldCheck, Ticket } from 'lucide-react';
 import type { InviteVerificationMethod } from '@wellnest/validation';
 import { useAuth } from '@/components/providers/AuthProvider';
@@ -13,6 +13,7 @@ import { cn } from '@/lib/cn';
 
 export function InviteIdentityCard({ initialCode = '' }: { initialCode?: string }) {
   const router = useRouter();
+  const queryClient = useQueryClient();
   const { session, isReady } = useAuth();
 
   const [inviteCode, setInviteCode] = useState(initialCode);
@@ -62,7 +63,8 @@ export function InviteIdentityCard({ initialCode = '' }: { initialCode?: string 
       }
       return data;
     },
-    onSuccess: () => {
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ['my-episodes'] });
       router.push('/patient');
     },
     onError: (err: Error) => setErrorMsg(err.message),

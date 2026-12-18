@@ -20,7 +20,9 @@ export function StaffMfaAuthCard({
   const isSuperAdminFlow = variant === 'SUPER_ADMIN';
 
   const [step, setStep] = useState<'CREDENTIALS' | 'MFA'>('CREDENTIALS');
-  const [facilitySlug, setFacilitySlug] = useState('wellnest-pilot');
+  const [facilitySlug, setFacilitySlug] = useState(
+    process.env.NODE_ENV === 'production' ? '' : 'wellnest-pilot',
+  );
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [totpCode, setTotpCode] = useState('');
@@ -187,12 +189,16 @@ export function StaffMfaAuthCard({
 
       <div className="rounded-[10px] border border-[#DDE5EB] bg-[#F8FAFC] p-3 text-xs text-[#475569]">
         <p className="font-semibold text-[#0F4C5C]">
-          {isSuperAdminFlow ? 'Root Developer Control Plane' : 'Sign in with Hospital SSO'}
+          {isSuperAdminFlow ? 'Platform Control Plane' : 'Sign in with Hospital SSO'}
         </p>
         <p className="mt-0.5">
           {isSuperAdminFlow
-            ? 'Use dev.admin@wellnest.local (facility slug: wellnest-pilot) with your 6-digit TOTP authenticator.'
-            : 'OIDC / SAML · MFA required after SSO (use facility slug below for local dev).'}
+            ? process.env.NODE_ENV === 'production'
+              ? 'Platform governance access requires multi-factor TOTP authenticator verification.'
+              : 'Use dev.admin@wellnest.local (facility slug: wellnest-pilot) with your 6-digit TOTP authenticator.'
+            : process.env.NODE_ENV === 'production'
+              ? 'Enterprise OIDC / SAML federation · MFA verification required after sign-in.'
+              : 'OIDC / SAML · MFA required after SSO (use facility slug below for local dev).'}
         </p>
         {process.env.NODE_ENV !== 'production' && (
           <div className="mt-2.5 flex flex-wrap items-center gap-1.5 border-t border-[#E2E8F0] pt-2">
@@ -232,7 +238,8 @@ export function StaffMfaAuthCard({
             required
             value={facilitySlug}
             onChange={(e) => setFacilitySlug(e.target.value)}
-            className="h-[44px] w-full rounded-[10px] border border-[#A2B3C0] px-3 font-mono text-[13px] text-[#0F172A] focus:border-[#0F766E] focus:outline-none"
+            placeholder={isSuperAdminFlow ? 'wellnest-care' : 'apollo-transition'}
+            className="h-[44px] w-full rounded-[10px] border border-[#A2B3C0] px-3 font-mono text-[13px] text-[#0F172A] placeholder:text-[#59687A] focus:border-[#0F766E] focus:outline-none"
           />
         </label>
 
@@ -245,7 +252,15 @@ export function StaffMfaAuthCard({
               type="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              placeholder={isSuperAdminFlow ? 'dev.admin@wellnest.local' : 'dr.rao@wellnest.local'}
+              placeholder={
+                process.env.NODE_ENV === 'production'
+                  ? isSuperAdminFlow
+                    ? 'admin@wellnest.care'
+                    : 'clinician@hospital.org'
+                  : isSuperAdminFlow
+                    ? 'dev.admin@wellnest.local'
+                    : 'dr.rao@wellnest.local'
+              }
               className="w-full text-[13px] text-[#0F172A] placeholder:text-[#59687A] focus:outline-none"
             />
           </div>

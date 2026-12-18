@@ -449,6 +449,7 @@ const styles = StyleSheet.create({
     gap: 1,
   },
   inputBase: {
+    minWidth: 0,
     minHeight: mobileTheme.accessibility.minTouchTargetPx,
     backgroundColor: mobileTheme.colors.surfaceCard,
     borderWidth: 1,
